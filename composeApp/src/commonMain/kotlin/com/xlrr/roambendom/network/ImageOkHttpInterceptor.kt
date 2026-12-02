@@ -62,14 +62,13 @@ class ImageOkHttpInterceptor(
         // 仅对符合条件的图片请求启用分块（可根据需求自定义）
         if (!isSupportedUrl(request) ||
             !(ConfigUtil.useMultithread.value || ConfigUtil.streamDisplay.value) ||
-            call !is RealCall ||
             (painter != null && !painter.focus())) {
             if (painter != null && ConfigUtil.streamDisplay.value) {
                 throw ItemHasBeenCaughtException("there has been a painter focus on its multithread download")
             }
             return chain.proceed(request)
         }
-        val client = call.client
+        val client = NetHelper.imageClient
 
         // 1. 获取文件总大小并检查服务器是否支持 Range
         val totalSize = getTotalSize(client, request)

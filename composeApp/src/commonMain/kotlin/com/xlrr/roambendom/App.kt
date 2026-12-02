@@ -1,7 +1,6 @@
 package com.xlrr.roambendom
 
 import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -18,20 +17,14 @@ import coil3.compose.setSingletonImageLoaderFactory
 import coil3.disk.DiskCache
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import com.xlrr.roambendom.network.ImageNetInterceptor
-import com.xlrr.roambendom.network.ImageOkHttpInterceptor
-import com.xlrr.roambendom.network.NetHelper.getTrustManagers
-import com.xlrr.roambendom.network.RBDDns
-import com.xlrr.roambendom.network.RBDSocketFactory
+import com.xlrr.roambendom.network.NetHelper
 import com.xlrr.roambendom.ui.MainContent
 import com.xlrr.roambendom.utils.GlobalData
 import com.xlrr.roambendom.utils.WindowSizeBox
 import io.github.vinceglb.filekit.coil.addPlatformFileSupport
-import okhttp3.OkHttpClient
 import org.jetbrains.compose.resources.StringResource
 import roambendom.composeapp.generated.resources.Res
 import roambendom.composeapp.generated.resources.allStringResources
-import javax.net.ssl.SSLSocketFactory
-import javax.net.ssl.X509TrustManager
 
 val LocalAnimatedVisibilityScope =
     compositionLocalOf<AnimatedVisibilityScope> { error("not provided") }
@@ -68,18 +61,7 @@ fun setupCoil() {
                 add(
                     OkHttpNetworkFetcherFactory(
                         callFactory = {
-                            val ssls = RBDSocketFactory(SSLSocketFactory.getDefault() as SSLSocketFactory)
-                            val mgs = getTrustManagers()
-                            OkHttpClient.Builder()
-                                .dns(RBDDns).apply {
-                                    if (mgs?.isNotEmpty() == true && mgs[0] is X509TrustManager) {
-                                        sslSocketFactory(
-                                            ssls ,
-                                            mgs[0] as X509TrustManager
-                                        )
-                                    }
-                                    addInterceptor(ImageOkHttpInterceptor(platformContext = context))
-                                }.build()
+                            NetHelper.createImageClient(context)
                         }
                     )
                 )

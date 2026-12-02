@@ -15,6 +15,7 @@ import io.ktor.client.statement.*
 import io.ktor.http.*
 import io.ktor.serialization.kotlinx.json.*
 import kotlinx.serialization.json.Json
+import okhttp3.OkHttpClient
 import java.security.KeyStore
 import javax.net.ssl.SSLSocketFactory
 import javax.net.ssl.TrustManager
@@ -85,6 +86,26 @@ object NetHelper {
     }
 
     val client = createClient()
+
+    lateinit var imageClient: OkHttpClient
+        private set
+
+    fun createImageClient(context: PlatformContext): OkHttpClient {
+        val ssls = RBDSocketFactory(SSLSocketFactory.getDefault() as SSLSocketFactory)
+        val mgs = getTrustManagers()
+        val cl = OkHttpClient.Builder()
+            .dns(RBDDns).apply {
+                if (mgs?.isNotEmpty() == true && mgs[0] is X509TrustManager) {
+                    sslSocketFactory(
+                        ssls ,
+                        mgs[0] as X509TrustManager
+                    )
+                }
+                addInterceptor(ImageOkHttpInterceptor(platformContext = context))
+            }.build()
+        imageClient = cl
+        return cl
+    }
 
     suspend fun getWebDocument(url: String, block : HttpRequestBuilder.() -> Unit = {}) : Document? {
         val res = client.get(url, block)
