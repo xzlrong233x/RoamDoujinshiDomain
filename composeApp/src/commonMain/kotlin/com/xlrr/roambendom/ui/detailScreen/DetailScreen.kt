@@ -24,7 +24,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.ViewModel
 import coil3.compose.LocalPlatformContext
 import com.xlrr.roambendom.LocalAnimatedVisibilityScope
 import com.xlrr.roambendom.LocalSharedTransitionScope
@@ -47,29 +46,7 @@ import com.xlrr.roambendom.utils.*
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import roambendom.composeapp.generated.resources.Res
-import roambendom.composeapp.generated.resources.artists
-import roambendom.composeapp.generated.resources.cancel
-import roambendom.composeapp.generated.resources.click_reload
-import roambendom.composeapp.generated.resources.download_icon
-import roambendom.composeapp.generated.resources.download_label
-import roambendom.composeapp.generated.resources.download_normal
-import roambendom.composeapp.generated.resources.download_original
-import roambendom.composeapp.generated.resources.error_info
-import roambendom.composeapp.generated.resources.groups
-import roambendom.composeapp.generated.resources.img_download_icon
-import roambendom.composeapp.generated.resources.language
-import roambendom.composeapp.generated.resources.love_btn_icon
-import roambendom.composeapp.generated.resources.love_count
-import roambendom.composeapp.generated.resources.loved_btn_icon
-import roambendom.composeapp.generated.resources.page
-import roambendom.composeapp.generated.resources.read
-import roambendom.composeapp.generated.resources.read_from
-import roambendom.composeapp.generated.resources.tags
-
-class DetailViewModel() : ViewModel() {
-    var content: ArtworkInfo? by mutableStateOf(null)
-}
+import roambendom.composeapp.generated.resources.*
 
 // 我使用SelectionContainer的时候，曾遇到过一个关于select range的报错，不过我难以复现。
 

@@ -10,12 +10,8 @@ import com.xlrr.roambendom.data.pixiv.search.PixivSearchDuration
 import com.xlrr.roambendom.data.pixiv.search.PixivSearchTarget
 import com.xlrr.roambendom.data.pixiv.search.PixivSort
 import com.xlrr.roambendom.third.EchRequestRustClass
-import com.xlrr.roambendom.utils.PixivTokenUtil
+import com.xlrr.roambendom.utils.*
 import com.xlrr.roambendom.utils.PixivTokenUtil.pixivToken
-import com.xlrr.roambendom.utils.TimeUtil
-import com.xlrr.roambendom.utils.getAsInt
-import com.xlrr.roambendom.utils.getAsString
-import com.xlrr.roambendom.utils.simpleExtraJsonLike
 import io.ktor.client.call.*
 import io.ktor.client.request.*
 import io.ktor.client.request.forms.*
@@ -243,9 +239,6 @@ object PIXIVApiHelper {
         info.tags = detail.tags
         info.authors = listOf(detail.user.name, detail.user.id.toString())
         info.description = detail.caption
-            .split("<\\s*br\\s*/\\s*>".toRegex()).joinToString("\n") {
-            NetHelper.handleHTMLString(it)
-        }
         info.page = detail.pageCount
         info.likeCount = detail.totalBookmarks
         info.time = Instant.parse(detail.createDate).toEpochMilliseconds()

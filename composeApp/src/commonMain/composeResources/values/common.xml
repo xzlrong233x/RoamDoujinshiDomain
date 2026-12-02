@@ -7,6 +7,8 @@
     <string name="cancel">cancel</string>
     <string name="save">save</string>
     <string name="confirm">confirm</string>
+    <string name="open">open</string>
+    <string name="copy">copy</string>
     <string name="clear_all">Clear All</string>
     <string name="ai_warn">*With AI</string>
     <string name="home_label">Home</string>
@@ -27,4 +29,7 @@
     <string name="nhentai_artwork_id">NH Artwork ID</string>
     <string name="pixiv_user_id">Pixiv User ID</string>
     <string name="language_tag_label">Language</string>
+
+    <string name="outside_url_title">External Website Url</string>
+    <string name="outside_url_body">You clicked an external website url, you want to...</string>
 </resources>

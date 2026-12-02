@@ -12,10 +12,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.xlrr.roambendom.config.ConfigUtil
-import com.xlrr.roambendom.network.PIXIVApiHelper
 import com.xlrr.roambendom.utils.GlobalData
 import com.xlrr.roambendom.utils.PixivTokenUtil
 import com.xlrr.roambendom.utils.decryptSP
@@ -24,7 +22,6 @@ import org.jetbrains.compose.resources.stringResource
 import roambendom.composeapp.generated.resources.Res
 import roambendom.composeapp.generated.resources.confirm
 import roambendom.composeapp.generated.resources.desktop_login_info
-import java.awt.TextField
 
 @Composable
 fun DesktopWaitScreen() {

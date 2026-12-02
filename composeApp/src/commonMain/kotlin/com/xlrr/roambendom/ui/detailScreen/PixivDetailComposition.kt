@@ -18,12 +18,16 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.*
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -31,17 +35,17 @@ import androidx.compose.ui.text.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import coil3.compose.LocalPlatformContext
 import com.xlrr.roambendom.LocalSharedTransitionScope
 import com.xlrr.roambendom.config.ConfigUtil
-import com.xlrr.roambendom.data.ArtworkInfo
-import com.xlrr.roambendom.data.CRestriction
-import com.xlrr.roambendom.data.getColor
+import com.xlrr.roambendom.data.*
 import com.xlrr.roambendom.data.pixiv.UgoiraMetadata
 import com.xlrr.roambendom.manager.HistoryDataManager
 import com.xlrr.roambendom.model.detail.PIXIVDetailModel
 import com.xlrr.roambendom.model.search.SearchParameterModel
 import com.xlrr.roambendom.nav.Routes
+import com.xlrr.roambendom.network.NetHelper
 import com.xlrr.roambendom.network.UrlWithSize
 import com.xlrr.roambendom.network.defaultImageRequest
 import com.xlrr.roambendom.ui.Preload
@@ -57,6 +61,7 @@ import net.engawapg.lib.zoomable.zoomable
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import roambendom.composeapp.generated.resources.*
+import kotlin.math.min
 
 @Composable
 fun ImageDialog(
@@ -134,6 +139,71 @@ fun ImageDialog(
                     }
                     SideEffect {
                         fcq.requestFocus()
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+fun AskUrlWayDialog(url: String?, change: (String?) -> Unit) {
+    url?.let {
+        val handler = LocalUriHandler.current
+        val clipboard = LocalClipboard.current
+        val cs = rememberCoroutineScope()
+        Dialog(
+            onDismissRequest = {change(null)},
+        ) {
+            Card(
+                Modifier.fillMaxWidth().widthIn(max = 420.dp)
+                    .height((min(LocalWindowSize.current.height.value * 0.85f, 280f)).dp)
+            ) {
+                Scaffold(
+                    Modifier.fillMaxSize().padding(16.dp),
+                    topBar = {
+                        Text(stringResource(Res.string.outside_url_title), style = MaterialTheme.typography.headlineMedium)
+                    },
+                    bottomBar = {
+                        FlowRow(
+                            Modifier.fillMaxWidth().background(CardDefaults.cardColors().containerColor),
+                            Arrangement.spacedBy(4.dp, Alignment.End)
+                        ) {
+                            TextButton(
+                                onClick = {
+                                    cs.launch {
+                                        clipboard.setClipEntry(ClipEntry(it))
+                                        change(null)
+                                    }
+                                }
+                            ) {
+                                Text(stringResource(Res.string.copy))
+                            }
+                            TextButton(
+                                onClick = {
+                                    handler.openUri(it)
+                                    change(null)
+                                }
+                            ) {
+                                Text(stringResource(Res.string.open))
+                            }
+                            TextButton(
+                                onClick = {
+                                    change(null)
+                                }
+                            ) {
+                                Text(stringResource(Res.string.cancel))
+                            }
+                        }
+                    },
+                    containerColor = CardDefaults.cardColors().containerColor,
+                ) {pd ->
+                    Column(Modifier.fillMaxSize().padding(pd)) {
+                        SelectionContainer(Modifier.padding(top = 8.dp)) {
+                            Text(url, style = MaterialTheme.typography.bodyMedium)
+                        }
+                        Text(stringResource(Res.string.outside_url_body), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
             }
@@ -227,6 +297,7 @@ private fun LazyListScope.imagesOrAnimatedImage(
 
 val PIXIV_DETAIL_MAIN_HORIZONTAL = 12.dp
 val PIXIV_DETAIL_MAIN = 1104.dp
+val PIXIV_LINK_COLOR = Color(0, 150, 250)
 
 @Composable
 fun PIXIVDetail(details: PIXIVDetailModel) {
@@ -257,6 +328,7 @@ fun PIXIVDetail(details: PIXIVDetailModel) {
     val zoom = rememberZoomState()
     val fcq = remember { FocusRequester() }
     val rlPage = remember { mutableStateListOf<String>() }
+    var processUrl: String? by remember { mutableStateOf(null) }
 
     val pageSizes = remember(details.content) {
         mutableStateListOf<UrlWithSize>().also { list ->
@@ -286,8 +358,6 @@ fun PIXIVDetail(details: PIXIVDetailModel) {
         }
     }
 
-    var showAllDes by remember { mutableStateOf(false) }
-    var moreBtn by remember { mutableStateOf(false) }
     var showAllPage by remember { mutableStateOf(false) }
     Box() {
         if (!details.loading && details.content != null) {
@@ -381,72 +451,10 @@ fun PIXIVDetail(details: PIXIVDetailModel) {
                                 )
                             }
                         }
-                        item("Description") {
-                            Column(Modifier.fillMaxWidth().padding(8.dp, 3.dp)) {
-                                SelectionContainer {
-                                    Text(
-                                        details.content?.description.toString(),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        maxLines = if (showAllDes) Int.MAX_VALUE else 6,
-                                        overflow = TextOverflow.Ellipsis,
-                                        onTextLayout = {
-                                            moreBtn = it.hasVisualOverflow
-                                        }
-                                    )
-                                }
-                                if (moreBtn) {
-                                    Text(stringResource(Res.string.load_more), Modifier.align(Alignment.End).clickable {
-                                        showAllDes = true
-                                    }, color = (if (isSystemInDarkTheme()) Color.White else Color.Black).copy(0.5f))
-                                }
-                            }
+                        pixivDescription(details) {
+                            processUrl = it
                         }
-                        item("Tags") {
-                            SelectionContainer {
-                                FlowRow(
-                                    Modifier.fillMaxWidth().padding(6.dp, 4.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    details.content?.let { ct ->
-                                        if (ct.restriction != CRestriction.Normal) {
-                                            Text(ct.restriction.toString(), fontWeight = FontWeight.Bold,
-                                                color = ct.restriction.getColor())
-                                        }
-                                        if (ct.ai) {
-                                            Text(stringResource(Res.string.ai_gen), fontWeight = FontWeight.Bold)
-                                        }
-                                        ct.tags.forEach {
-                                            if (!it.name.contains("R-18G*".toRegex())) {
-                                                Text(buildAnnotatedString {
-                                                    withStyle(style = SpanStyle(fontSize = MaterialTheme.typography.bodyMedium.fontSize)) {
-                                                        append("#${it.name}")
-                                                    }
-                                                    addLink(LinkAnnotation.Clickable(
-                                                        "jump",
-                                                        TextLinkStyles(
-                                                            SpanStyle(color = Color(0, 150, 250))
-                                                        )
-                                                    ) { _ ->
-                                                        GlobalData.nav.push(
-                                                            Routes.Root.Search(
-                                                                SearchParameterModel(it.name).config {
-                                                                    searchTarget.setAll(1)
-                                                                }
-                                                            )
-                                                        )
-                                                    },1,"#${it.name}".length)
-                                                    it.translatedName?.let { name ->
-                                                        withStyle(style = SpanStyle(Color.Gray, MaterialTheme.typography.labelSmall.fontSize)) {
-                                                            append(name)
-                                                        }
-                                                    }
-                                                })
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                        pixivTags(details)
                         item("IdText") {
                             SelectionContainer {
                                 Text(
@@ -472,32 +480,7 @@ fun PIXIVDetail(details: PIXIVDetailModel) {
                                 )
                             }
                         }
-                        item("Author") {
-                            SelectionContainer {
-                                details.content?.let {
-                                    Text(
-                                        buildAnnotatedString {
-                                            append("${it.authors.first()} (${it.authors.last()})")
-                                            addLink(
-                                                LinkAnnotation.Clickable(
-                                                    "author",
-                                                    TextLinkStyles(
-                                                        SpanStyle(color = Color(0, 150, 250))
-                                                    )
-                                                ) { _ ->
-                                                    GlobalData.nav.pushAuthorSearch(
-                                                        it.authors.last(),
-                                                        it.authors.first()
-                                                    )
-                                                }, 0, it.authors.first().length
-                                            )
-                                        },
-                                        Modifier.padding(6.dp, 6.dp)
-                                    )
-                                }
-
-                            }
-                        }
+                        pixivAuthor(details)
                         item("line1") {
                             HorizontalDivider(Modifier.padding(vertical = 8.dp))
                         }
@@ -544,6 +527,161 @@ fun PIXIVDetail(details: PIXIVDetailModel) {
                 if (urlWithSize == null) {
                     fcq.requestFocus()
                 }
+            }
+            AskUrlWayDialog(processUrl) {
+                processUrl = it
+            }
+        }
+    }
+}
+
+private fun LazyListScope.pixivTags(details: PIXIVDetailModel) {
+    item("Tags") {
+        SelectionContainer {
+            FlowRow(
+                Modifier.fillMaxWidth().padding(6.dp, 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                details.content?.let { ct ->
+                    if (ct.restriction != CRestriction.Normal) {
+                        Text(ct.restriction.toString(), fontWeight = FontWeight.Bold,
+                            color = ct.restriction.getColor())
+                    }
+                    if (ct.ai) {
+                        Text(stringResource(Res.string.ai_gen), fontWeight = FontWeight.Bold)
+                    }
+                    ct.tags.forEach {
+                        if (!it.name.contains("R-18G*".toRegex())) {
+                            Text(buildAnnotatedString {
+                                withStyle(style = SpanStyle(fontSize = MaterialTheme.typography.bodyMedium.fontSize)) {
+                                    append("#${it.name}")
+                                }
+                                addLink(LinkAnnotation.Clickable(
+                                    "jump",
+                                    TextLinkStyles(
+                                        SpanStyle(color = PIXIV_LINK_COLOR)
+                                    )
+                                ) { _ ->
+                                    GlobalData.nav.push(
+                                        Routes.Root.Search(
+                                            SearchParameterModel(it.name).config {
+                                                searchTarget.setAll(1)
+                                            }
+                                        )
+                                    )
+                                },1,"#${it.name}".length)
+                                it.translatedName?.let { name ->
+                                    withStyle(style = SpanStyle(Color.Gray, MaterialTheme.typography.labelSmall.fontSize)) {
+                                        append(name)
+                                    }
+                                }
+                            })
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun LazyListScope.pixivAuthor(details: PIXIVDetailModel) {
+    item("Author") {
+        SelectionContainer {
+            details.content?.let {
+                Text(
+                    buildAnnotatedString {
+                        append("${it.authors.first()} (${it.authors.last()})")
+                        addLink(
+                            LinkAnnotation.Clickable(
+                                "author",
+                                TextLinkStyles(
+                                    SpanStyle(color = PIXIV_LINK_COLOR),
+                                )
+                            ) { _ ->
+                                GlobalData.nav.pushAuthorSearch(
+                                    it.authors.last(),
+                                    it.authors.first()
+                                )
+                            }, 0, it.authors.first().length
+                        )
+                    },
+                    Modifier.padding(6.dp, 6.dp)
+                )
+            }
+        }
+    }
+}
+
+private fun LazyListScope.pixivDescription(
+    details: PIXIVDetailModel,
+    clickLink: (href: String) -> Unit
+) {
+    item("Description") {
+        val template = stringResource(Res.string.pixiv_illust_link_label)
+        var over by remember { mutableStateOf(false) }
+        var more by remember { mutableStateOf(false) }
+        val annDes = remember {
+            buildAnnotatedString {
+                NetHelper.handleHTMLString(details.content?.description.toString()).forEach {
+                    when (it) {
+                        TaggedLabel.LineBreaker -> append("\n")
+                        is TaggedLabel.Link -> {
+                            val mt = "pixiv://(.+?)/(\\d+)".toRegex().find(it.href)
+                            if (mt != null) {
+                                when (mt.groups[1]?.value) {
+                                    "illusts" -> {
+                                        val id = mt.groups[2]?.value.toString()
+                                        val s = template.format(id)
+                                        append(s)
+                                        addLink(
+                                            LinkAnnotation.Clickable(
+                                                "url(${it.href})",
+                                                TextLinkStyles(
+                                                    SpanStyle(color = PIXIV_LINK_COLOR)
+                                                )
+                                            ) { _ ->
+                                                GlobalData.nav.pushDetail(id, CSources.PIXIV)
+                                            }, length - s.length, length
+                                        )
+                                    }
+                                    "novels" -> TODO("小说功能待实现")
+                                }
+                            } else {
+                                val lens = it.text.length
+                                append(it.text)
+                                addLink(
+                                    LinkAnnotation.Clickable(
+                                        "url(${it.href})",
+                                        TextLinkStyles(
+                                            SpanStyle(color = PIXIV_LINK_COLOR)
+                                        )
+                                    ) { _ ->
+                                        clickLink(it.href)
+                                    }, length - lens, length
+                                )
+                            }
+                        }
+                        is TaggedLabel.PlainText -> append(it.text)
+                    }
+                }
+            }
+        }
+        Column(Modifier.fillMaxWidth().padding(8.dp, 3.dp)) {
+            SelectionContainer {
+                Text(
+                    annDes,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = if (more) Int.MAX_VALUE else 6,
+                    overflow = TextOverflow.Ellipsis,
+                    onTextLayout = {
+                        over = it.hasVisualOverflow
+                    }
+                )
+            }
+            if (over) {
+                Text(stringResource(Res.string.load_more), Modifier.align(Alignment.End).clickable {
+                    more = true
+                }, color = (if (isSystemInDarkTheme()) Color.White else Color.Black).copy(0.5f))
             }
         }
     }

@@ -2,7 +2,9 @@ package com.xlrr.roambendom.ui
 
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -12,11 +14,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.KeyboardActionHandler
-import androidx.compose.foundation.text.input.TextFieldDecorator
-import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.*
 import androidx.compose.material3.*
 import androidx.compose.material3.SearchBarDefaults.InputFieldHeight
 import androidx.compose.material3.SearchBarDefaults.inputFieldColors
@@ -54,7 +52,6 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.xlrr.roambendom.LocalAnimatedVisibilityScope
 import com.xlrr.roambendom.data.CSources
-import com.xlrr.roambendom.data.SearchItemData
 import com.xlrr.roambendom.data.SearchResult
 import com.xlrr.roambendom.data.SuggestionClickType
 import com.xlrr.roambendom.data.SuggestionItem
@@ -62,22 +59,13 @@ import com.xlrr.roambendom.data.pixiv.KeywordSuggestionItem
 import com.xlrr.roambendom.manager.HistoryDataManager
 import com.xlrr.roambendom.manager.SearchTokenManager
 import com.xlrr.roambendom.model.FavoriteScreenModel
-import com.xlrr.roambendom.model.detail.asDetail
 import com.xlrr.roambendom.model.search.SearchParameterModel
 import com.xlrr.roambendom.nav.Routes
 import com.xlrr.roambendom.nav.shouldShowTrailingIcon
 import com.xlrr.roambendom.network.NHWebHelper
 import com.xlrr.roambendom.network.PIXIVApiHelper
 import com.xlrr.roambendom.ui.detailScreen.DetailScreen
-import com.xlrr.roambendom.utils.CtrlAnimatedVisibility
-import com.xlrr.roambendom.utils.GlobalData
-import com.xlrr.roambendom.utils.LocalWindowSize
-import com.xlrr.roambendom.utils.MthUtil
-import com.xlrr.roambendom.utils.StringOrResource
-import com.xlrr.roambendom.utils.orResource
-import com.xlrr.roambendom.utils.pushAuthorSearch
-import com.xlrr.roambendom.utils.pushDetail
-import com.xlrr.roambendom.utils.quotationMarksIf
+import com.xlrr.roambendom.utils.*
 import io.ktor.util.reflect.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -625,9 +613,7 @@ private fun screenSearch(it: String, ss: CoroutineScope, curScreen: Any, fM: Foc
         val isInt = res.groupValues.last().let { str -> str.isNotEmpty() && str.toIntOrNull() != null }
         if (isInt) {
             if (s != null)
-                GlobalData.nav.push(Routes.Root.Detail(
-                    SearchItemData(res.groupValues.last(), s).asDetail()
-                ))
+                GlobalData.nav.pushDetail(res.groupValues.last(),s)
             else if (res.groupValues[1] == "a") {
 
             }

@@ -7,6 +7,10 @@ import coil3.request.crossfade
 import coil3.size.Size
 import com.fleeksoft.ksoup.Ksoup
 import com.fleeksoft.ksoup.nodes.Document
+import com.fleeksoft.ksoup.nodes.Element
+import com.fleeksoft.ksoup.nodes.Node
+import com.fleeksoft.ksoup.nodes.TextNode
+import com.xlrr.roambendom.data.TaggedLabel
 import io.ktor.client.*
 import io.ktor.client.engine.okhttp.*
 import io.ktor.client.plugins.contentnegotiation.*
@@ -115,9 +119,35 @@ object NetHelper {
         return Ksoup.parse(res.bodyAsText(), url)
     }
 
+    /**
+     * 返回一个单一嵌套元素下第一个有一个以外子节点的节点
+     */
+    private fun digElement(e: Element): Node {
+        var tmp: Node = e
+        while (tmp is Element && tmp.childNodes.size == 1 && tmp.childNodes[0] is Element) {
+            tmp = tmp.childNode(0)
+        }
+        return tmp
+    }
 
-    fun handleHTMLString(str: String) : String {
-        return Ksoup.parseBodyFragment("<p>$str</p>").body().child(0).text()
+    fun handleHTMLString(str: String) : List<TaggedLabel> {
+        val res = Ksoup.parseBodyFragment(str).body()
+        val arr = ArrayList<TaggedLabel>()
+        res.childNodes.forEach {
+            var nd = it
+            if (it is Element) nd = digElement(it)
+            if (nd is TextNode) {
+                arr.add(TaggedLabel.PlainText(nd.text()))
+            } else if (nd is Element) {
+                when (nd.tagName()) {
+                    "a" -> {
+                        arr.add(TaggedLabel.Link(nd.attr("href"), nd.text()))
+                    }
+                    "br" -> arr.add(TaggedLabel.LineBreaker)
+                }
+            }
+        }
+        return arr
     }
 }
 

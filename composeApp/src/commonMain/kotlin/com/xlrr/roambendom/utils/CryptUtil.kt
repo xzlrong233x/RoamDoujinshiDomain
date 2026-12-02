@@ -1,10 +1,5 @@
 package com.xlrr.roambendom.utils
 
-import coil3.Uri
-import io.ktor.http.Parameters
-import io.ktor.http.URLBuilder
-import io.ktor.http.set
-import java.net.URL
 import java.security.MessageDigest
 import java.security.SecureRandom
 import kotlin.io.encoding.Base64

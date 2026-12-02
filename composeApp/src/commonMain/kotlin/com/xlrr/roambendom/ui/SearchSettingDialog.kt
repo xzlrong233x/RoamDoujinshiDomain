@@ -21,20 +21,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import roambendom.composeapp.generated.resources.Res
-import roambendom.composeapp.generated.resources.cancel
-import roambendom.composeapp.generated.resources.click_reload
-import roambendom.composeapp.generated.resources.close_icon
-import roambendom.composeapp.generated.resources.confirm
-import roambendom.composeapp.generated.resources.save
-import roambendom.composeapp.generated.resources.select_time
-import roambendom.composeapp.generated.resources.select_time_range
-import roambendom.composeapp.generated.resources.time_range
+import roambendom.composeapp.generated.resources.*
 import kotlin.math.min
 
 @Composable
 fun SearchSettingDialog(onDismiss: () -> Unit, searchParameterModel: SearchParameterModel, cs: CoroutineScope) {
-    var par: Pair<Long?, Long?> by remember { mutableStateOf(Pair(null, null)) }
     var ct by remember { mutableIntStateOf(0) }
     Dialog(onDismissRequest = onDismiss) {
         SharedTransitionLayout {

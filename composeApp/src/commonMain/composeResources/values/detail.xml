@@ -15,4 +15,5 @@
     <string name="read_from">Read: From p%s</string>
     <string name="download_normal">Normal</string>
     <string name="download_original">Original</string>
+    <string name="pixiv_illust_link_label">Illust Link: %s</string>
 </resources>
