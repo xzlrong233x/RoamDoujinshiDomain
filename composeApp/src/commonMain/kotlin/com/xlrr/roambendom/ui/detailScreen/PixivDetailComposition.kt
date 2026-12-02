@@ -63,6 +63,71 @@ import org.jetbrains.compose.resources.stringResource
 import roambendom.composeapp.generated.resources.*
 import kotlin.math.min
 
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+fun AskUrlWayDialog(url: String?, change: (String?) -> Unit) {
+    url?.let {
+        val handler = LocalUriHandler.current
+        val clipboard = LocalClipboard.current
+        val cs = rememberCoroutineScope()
+        Dialog(
+            onDismissRequest = {change(null)},
+        ) {
+            Card(
+                Modifier.fillMaxWidth().widthIn(max = 420.dp)
+                    .height((min(LocalWindowSize.current.height.value * 0.85f, 280f)).dp)
+            ) {
+                Scaffold(
+                    Modifier.fillMaxSize().padding(16.dp),
+                    topBar = {
+                        Text(stringResource(Res.string.outside_url_title), style = MaterialTheme.typography.headlineMedium)
+                    },
+                    bottomBar = {
+                        FlowRow(
+                            Modifier.fillMaxWidth().background(CardDefaults.cardColors().containerColor),
+                            Arrangement.spacedBy(4.dp, Alignment.End)
+                        ) {
+                            TextButton(
+                                onClick = {
+                                    cs.launch {
+                                        clipboard.setClipEntry(ClipEntry(it))
+                                        change(null)
+                                    }
+                                }
+                            ) {
+                                Text(stringResource(Res.string.copy))
+                            }
+                            TextButton(
+                                onClick = {
+                                    handler.openUri(it)
+                                    change(null)
+                                }
+                            ) {
+                                Text(stringResource(Res.string.open))
+                            }
+                            TextButton(
+                                onClick = {
+                                    change(null)
+                                }
+                            ) {
+                                Text(stringResource(Res.string.cancel))
+                            }
+                        }
+                    },
+                    containerColor = CardDefaults.cardColors().containerColor,
+                ) {pd ->
+                    Column(Modifier.fillMaxSize().padding(pd)) {
+                        SelectionContainer(Modifier.padding(top = 8.dp)) {
+                            Text(url, style = MaterialTheme.typography.bodyMedium)
+                        }
+                        Text(stringResource(Res.string.outside_url_body), style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 fun ImageDialog(
     urlWithSize: UrlWithSize?,
@@ -122,7 +187,12 @@ fun ImageDialog(
                                 defaultImageRequest(
                                     if (n && uws.oriUrl.isNotEmpty()) uws.oriUrl else uws.url,
                                     LocalPlatformContext.current
-                                ),
+                                ).run {
+                                    ugoiraMetadata?.let {
+                                        return@run newBuilder().also { ib->ib.extras[framesKey] = it.frames }.build()
+                                    }
+                                    return@run this
+                                },
                                 painterResource(Res.drawable.img_download_icon)
                             )
                         }
@@ -139,71 +209,6 @@ fun ImageDialog(
                     }
                     SideEffect {
                         fcq.requestFocus()
-                    }
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalComposeUiApi::class)
-@Composable
-fun AskUrlWayDialog(url: String?, change: (String?) -> Unit) {
-    url?.let {
-        val handler = LocalUriHandler.current
-        val clipboard = LocalClipboard.current
-        val cs = rememberCoroutineScope()
-        Dialog(
-            onDismissRequest = {change(null)},
-        ) {
-            Card(
-                Modifier.fillMaxWidth().widthIn(max = 420.dp)
-                    .height((min(LocalWindowSize.current.height.value * 0.85f, 280f)).dp)
-            ) {
-                Scaffold(
-                    Modifier.fillMaxSize().padding(16.dp),
-                    topBar = {
-                        Text(stringResource(Res.string.outside_url_title), style = MaterialTheme.typography.headlineMedium)
-                    },
-                    bottomBar = {
-                        FlowRow(
-                            Modifier.fillMaxWidth().background(CardDefaults.cardColors().containerColor),
-                            Arrangement.spacedBy(4.dp, Alignment.End)
-                        ) {
-                            TextButton(
-                                onClick = {
-                                    cs.launch {
-                                        clipboard.setClipEntry(ClipEntry(it))
-                                        change(null)
-                                    }
-                                }
-                            ) {
-                                Text(stringResource(Res.string.copy))
-                            }
-                            TextButton(
-                                onClick = {
-                                    handler.openUri(it)
-                                    change(null)
-                                }
-                            ) {
-                                Text(stringResource(Res.string.open))
-                            }
-                            TextButton(
-                                onClick = {
-                                    change(null)
-                                }
-                            ) {
-                                Text(stringResource(Res.string.cancel))
-                            }
-                        }
-                    },
-                    containerColor = CardDefaults.cardColors().containerColor,
-                ) {pd ->
-                    Column(Modifier.fillMaxSize().padding(pd)) {
-                        SelectionContainer(Modifier.padding(top = 8.dp)) {
-                            Text(url, style = MaterialTheme.typography.bodyMedium)
-                        }
-                        Text(stringResource(Res.string.outside_url_body), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
             }

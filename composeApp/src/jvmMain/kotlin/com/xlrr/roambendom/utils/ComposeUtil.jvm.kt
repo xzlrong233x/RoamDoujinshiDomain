@@ -61,7 +61,7 @@ actual fun Coil3SaveImageButton(
                 MessageData(
                     txt[if (success) "message_save_successful_title" else "message_save_failed_title"]
                         ?.orResource() ?: "unknow".orResource(),
-                    if (success) "$item.name.$ext".orResource() else "unknow".orResource()
+                    if (success) "${item.name}.$ext".orResource() else "unknow".orResource()
                 )
             )
         }
