@@ -615,7 +615,7 @@ private fun screenSearch(it: String, ss: CoroutineScope, curScreen: Any, fM: Foc
             if (s != null)
                 GlobalData.nav.pushDetail(res.groupValues.last(),s)
             else if (res.groupValues[1] == "a") {
-
+                GlobalData.nav.pushAuthorSearch(res.groupValues.last(), "")
             }
         }
     }
