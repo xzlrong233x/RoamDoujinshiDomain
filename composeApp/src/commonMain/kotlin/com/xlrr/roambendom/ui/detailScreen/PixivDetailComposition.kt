@@ -1,9 +1,6 @@
 package com.xlrr.roambendom.ui.detailScreen
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
+import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -16,6 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -623,8 +621,8 @@ private fun LazyListScope.pixivDescription(
 ) {
     item("Description") {
         val template = stringResource(Res.string.pixiv_illust_link_label)
-        var over by remember { mutableStateOf(false) }
-        var more by remember { mutableStateOf(false) }
+        var over by rememberSaveable { mutableStateOf(false) }
+        var more by rememberSaveable { mutableStateOf(false) }
         val annDes = remember {
             buildAnnotatedString {
                 NetHelper.handleHTMLString(details.content?.description.toString()).forEach {
@@ -671,6 +669,24 @@ private fun LazyListScope.pixivDescription(
                 }
             }
         }
+        val s = stringResource(Res.string.load_more)
+        val b = isSystemInDarkTheme()
+        val showMore = remember {
+            buildAnnotatedString {
+                append(s)
+                addLink(
+                    LinkAnnotation.Clickable(
+                        tag = "link",
+                        styles = TextLinkStyles(
+                            SpanStyle((if (b) Color.White else Color.Black).copy(0.5f))
+                        )
+                    ) {
+                        more = true
+                        over = false
+                    }, start = 0, end = s.length
+                )
+            }
+        }
         Column(Modifier.fillMaxWidth().padding(8.dp, 3.dp)) {
             SelectionContainer {
                 Text(
@@ -680,13 +696,17 @@ private fun LazyListScope.pixivDescription(
                     overflow = TextOverflow.Ellipsis,
                     onTextLayout = {
                         over = it.hasVisualOverflow
-                    }
+                    },
+                    modifier = Modifier.animateContentSize()
                 )
             }
-            if (over) {
-                Text(stringResource(Res.string.load_more), Modifier.align(Alignment.End).clickable {
-                    more = true
-                }, color = (if (isSystemInDarkTheme()) Color.White else Color.Black).copy(0.5f))
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                CtrlAnimatedVisibility(
+                    over,
+                    enter = fadeIn(),
+                ) {
+                    Text(showMore)
+                }
             }
         }
     }

@@ -1,9 +1,9 @@
 package com.xlrr.roambendom.ui
 
-import androidx.compose.animation.expandIn
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -438,8 +438,8 @@ fun ArtworkViewScreen(artworkInfo: ArtworkInfo, start: Int? = null, artworkData:
         CtrlAnimatedVisibility(
             !hide,
             Modifier.fillMaxWidth().align(Alignment.TopCenter),
-            enter = fadeIn() + expandIn(expandFrom = Alignment.TopCenter),
-            exit = fadeOut() + shrinkOut(shrinkTowards = Alignment.TopCenter),
+            enter = fadeIn() + slideInVertically(),
+            exit = fadeOut() + slideOutVertically(),
             label = "artworkTopBar"
         ) {
             Surface(Modifier.fillMaxWidth().align(Alignment.TopCenter),
@@ -454,8 +454,8 @@ fun ArtworkViewScreen(artworkInfo: ArtworkInfo, start: Int? = null, artworkData:
         CtrlAnimatedVisibility(
             !hide,
             Modifier.fillMaxWidth().align(Alignment.BottomCenter),
-            enter = fadeIn() + expandIn(expandFrom = Alignment.BottomCenter),
-            exit = fadeOut() + shrinkOut(shrinkTowards = Alignment.BottomCenter),
+            enter = fadeIn() + slideInVertically(initialOffsetY = { it / 2 }),
+            exit = fadeOut() + slideOutVertically(targetOffsetY = { it / 2 }),
             label = "artworkBottomBar"
         ) {
             Box(contentAlignment = Alignment.BottomCenter) {
