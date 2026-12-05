@@ -606,7 +606,7 @@ class Preload(private val context: PlatformContext, private val textMeasurer: Te
         }
         val imageLoader = SingletonImageLoader.get(context)
         val start = (cur - preCount).coerceIn(0, data.lastIndex)
-        val end = min(data.size, start + preCount + 1)
+        val end = min(data.size, cur + preCount + 1)
         val windowUrls = data.subList(start, end).toList()
 
         SharedPainterManager.setWindow(this, windowUrls)
