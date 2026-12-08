@@ -246,16 +246,23 @@ compose.desktop {
 
         buildTypes.release.proguard {
             configurationFiles.from("proguard-rules.pro")
-            isEnabled = false
-        // 似乎有点问题，开启proguard会使软件打开时报
-        // io.ktor.serialization.kotlinx.json.KotlinxSerializationJsonExtensionProvider not found
-        // 不知原因，可能是AI代码发力了
+            isEnabled = true
         }
 
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "RoamDoujinshiDomain"
             packageVersion = versionString
+
+            windows {
+                // 仅为当前用户安装：无需管理员权限，可装到任意目录（如 %TEMP%）
+                perUserInstall = true
+            }
         }
     }
+}
+
+// jlink 运行时镜像压缩
+tasks.withType<org.jetbrains.compose.desktop.application.tasks.AbstractJLinkTask>().configureEach {
+    freeArgs.addAll("--compress", "zip-9")
 }
