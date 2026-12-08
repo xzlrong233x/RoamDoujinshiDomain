@@ -47,7 +47,7 @@ object PixivTokenUtil {
         val r = PIXIVApiHelper.requestTokenWithCode(code, codeVerifier)
         accessToken = r.first
         passTime = Clock.System.now() + 3600.seconds
-        ConfigUtil.pixivRToken.value = r.second
+        ConfigUtil.setPRToken(r.second)
         codeVerifier = ""
         codeChallenge = ""
     }

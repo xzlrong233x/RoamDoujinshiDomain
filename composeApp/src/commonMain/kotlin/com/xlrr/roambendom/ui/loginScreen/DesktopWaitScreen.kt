@@ -16,7 +16,6 @@ import androidx.compose.ui.unit.dp
 import com.xlrr.roambendom.config.ConfigUtil
 import com.xlrr.roambendom.utils.GlobalData
 import com.xlrr.roambendom.utils.PixivTokenUtil
-import com.xlrr.roambendom.utils.decryptSP
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import roambendom.composeapp.generated.resources.Res
@@ -37,7 +36,7 @@ fun DesktopWaitScreen() {
                 ss.launch {
                     PixivTokenUtil.handleCode(txt.text.toString())
                     val flag = ConfigUtil.pixivRToken.value.isNotEmpty()
-                            && PixivTokenUtil.verifyToken(decryptSP(ConfigUtil.pixivRToken.value))
+                            && PixivTokenUtil.verifyToken(ConfigUtil.getPRToken())
                     if (flag) {
                         GlobalData.nav.defaultBack()
                     }

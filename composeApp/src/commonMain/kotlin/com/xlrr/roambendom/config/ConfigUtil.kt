@@ -2,7 +2,6 @@ package com.xlrr.roambendom.config
 
 import androidx.compose.runtime.mutableStateOf
 import com.funny.data_saver.core.DataSaverInterface
-import com.funny.data_saver.core.ITypeConverter
 import com.funny.data_saver.core.mutableDataSaverStateOf
 import com.xlrr.roambendom.utils.StringOrResource
 import com.xlrr.roambendom.utils.decryptSP
@@ -37,26 +36,19 @@ object ConfigUtil {
         StringOrResource.new(string.enable_volume_turn)
     ).setPlatform(UIEnablePlatform.ANDROID))
 
+    fun getPRToken(): String {
+        return decryptSP(pixivRToken.value)
+    }
+
+    fun setPRToken(token: String) {
+        pixivRToken.value = encryptSP(token)
+    }
+
     fun init(dataSaver: DataSaverInterface) {
         forceGrid.state = mutableDataSaverStateOf(dataSaver, "force_grid", false)
         pixivLanguage.state = mutableDataSaverStateOf(dataSaver, "pixiv_language", "ja")
         pixivToken.state = mutableDataSaverStateOf(dataSaver, "pixiv_token", "")
-        pixivRToken.state = mutableDataSaverStateOf(dataSaver, "pixiv_ref_token", "",
-            typeConverter = object : ITypeConverter {
-                override fun save(data: Any?): String {
-                    return encryptSP(data.toString())
-                }
-
-                override fun restore(str: String): Any? {
-                    return decryptSP(str)
-                }
-
-                override fun accept(data: Any?): Boolean {
-                    return true
-                }
-
-            }
-        )
+        pixivRToken.state = mutableDataSaverStateOf(dataSaver, "pixiv_ref_token", "")
         useMultithread.state = mutableDataSaverStateOf(dataSaver, "use_multithread", false)
         streamDisplay.state = mutableDataSaverStateOf(dataSaver, "stream_display", true)
         disableHistoryRecord.state = mutableDataSaverStateOf(dataSaver, "disable_history_record", false)

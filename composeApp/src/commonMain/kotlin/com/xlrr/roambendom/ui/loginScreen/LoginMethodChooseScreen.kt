@@ -54,7 +54,7 @@ fun RefreshTokenAsk(enable: Boolean, dismiss: () -> Unit) {
                     cs.launch {
                         loading = true
                         if (PixivTokenUtil.verifyToken(txt.text.toString())) {
-                            ConfigUtil.pixivRToken.value = txt.text.toString()
+                            ConfigUtil.setPRToken(txt.text.toString())
                             dismiss()
                             GlobalData.nav.defaultBack()
                             return@launch

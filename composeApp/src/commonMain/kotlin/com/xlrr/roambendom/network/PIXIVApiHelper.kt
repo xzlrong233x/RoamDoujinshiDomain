@@ -79,7 +79,7 @@ object PIXIVApiHelper {
         builder: HttpRequestBuilder.() -> Unit = {}
     ) : Result<JsonObject> {
         if (ConfigUtil.pixivRToken.value.isNotEmpty())
-            PixivTokenUtil.verifyToken(ConfigUtil.pixivRToken.value)
+            PixivTokenUtil.verifyToken(ConfigUtil.getPRToken())
         val url = post.split("/").filter { it.isNotEmpty() }
             .joinToString("/", prefix = "https://$appApiPrefix/")
         try {

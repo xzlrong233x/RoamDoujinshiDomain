@@ -13,6 +13,9 @@ import com.xlrr.roambendom.config.LocalPlatformForUI
 import com.xlrr.roambendom.config.UIEnablePlatform
 import com.xlrr.roambendom.utils.GlobalData
 import io.github.vinceglb.filekit.FileKit
+import io.github.vinceglb.filekit.div
+import io.github.vinceglb.filekit.filesDir
+import io.github.vinceglb.filekit.path
 
 @Composable
 private fun SyncAppVisibility(windowState: WindowState) {
@@ -35,7 +38,11 @@ fun main() {
         ) {
             SyncAppVisibility(windowState)
             LaunchedEffect(true) {
-                GlobalData.init(dataSaverArg = DataSaverProperties("config.properties"))
+                GlobalData.init(
+                    FileKit.filesDir.div("image_cache").path,
+                    FileKit.filesDir.path,
+                    DataSaverProperties(FileKit.filesDir.div("config.properties").path)
+                )
             }
             CompositionLocalProvider(
                 LocalPlatformForUI provides UIEnablePlatform.DESKTOP
