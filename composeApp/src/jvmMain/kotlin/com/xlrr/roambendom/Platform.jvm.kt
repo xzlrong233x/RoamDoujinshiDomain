@@ -1,7 +1,9 @@
 package com.xlrr.roambendom
 
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.platform.ClipEntry
 import coil3.ComponentRegistry
 import com.xlrr.roambendom.gif.CoilGIFDecoder
 import com.xlrr.roambendom.gif.GifImage
@@ -29,4 +31,9 @@ actual fun DrawScope.drawSpecial(img: MultiImagePlayer<*>) {
             drawImage(gif?.bitmapFor(it) ?: it.toComposeImageBitmap())
         }
     }
+}
+
+@OptIn(ExperimentalComposeUiApi::class)
+actual fun clipEntryOf(oj: Any): ClipEntry? {
+    return ClipEntry(oj)
 }

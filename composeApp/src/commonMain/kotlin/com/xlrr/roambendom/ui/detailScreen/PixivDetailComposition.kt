@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import coil3.compose.LocalPlatformContext
 import com.xlrr.roambendom.LocalSharedTransitionScope
+import com.xlrr.roambendom.clipEntryOf
 import com.xlrr.roambendom.config.ConfigUtil
 import com.xlrr.roambendom.data.*
 import com.xlrr.roambendom.data.pixiv.UgoiraMetadata
@@ -88,7 +89,7 @@ fun AskUrlWayDialog(url: String?, change: (String?) -> Unit) {
                             TextButton(
                                 onClick = {
                                     cs.launch {
-                                        clipboard.setClipEntry(ClipEntry(it))
+                                        clipboard.setClipEntry(clipEntryOf(it))
                                         change(null)
                                     }
                                 }

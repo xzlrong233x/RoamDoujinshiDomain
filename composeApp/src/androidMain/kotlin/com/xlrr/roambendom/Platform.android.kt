@@ -1,9 +1,12 @@
 package com.xlrr.roambendom
 
+import android.content.ClipData
 import android.graphics.Bitmap
 import android.os.Build
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.toClipEntry
 import coil3.ComponentRegistry
 import coil3.gif.AnimatedImageDecoder
 import com.xlrr.roambendom.gif.MultiImagePlayer
@@ -26,4 +29,9 @@ actual fun DrawScope.drawSpecial(img: MultiImagePlayer<*>) {
             drawImage(it.asImageBitmap())
         }
     }
+}
+
+// i dont want to deal it
+actual fun clipEntryOf(oj: Any): ClipEntry? {
+    return ClipData.newPlainText("newText", oj.toString()).toClipEntry()
 }
