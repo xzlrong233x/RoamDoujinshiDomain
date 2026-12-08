@@ -1,19 +1,45 @@
 use std::error::Error;
 use std::io::{Read, Write};
-use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpStream};
+use std::net::{IpAddr, SocketAddr, TcpStream};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use rustls::{ClientConfig, ClientConnection, KeyLogFile, RootCertStore, Stream};
+use hickory_resolver::TokioResolver;
+use hickory_resolver::config::{
+    NameServerConfig, ResolverConfig, ResolverOpts, ServerOrderingStrategy,
+};
+use hickory_resolver::net::runtime::TokioRuntimeProvider;
+use hickory_resolver::proto::rr::rdata::svcb::{SvcParamKey, SvcParamValue};
+use hickory_resolver::proto::rr::{RData, RecordType};
 use rustls::client::{EchConfig, EchMode};
 use rustls::crypto::aws_lc_rs::default_provider;
 use rustls::crypto::aws_lc_rs::hpke::ALL_SUPPORTED_SUITES;
 use rustls::pki_types::{EchConfigListBytes, ServerName};
-use hickory_resolver::config::{ResolverConfig, ServerGroup};
-use hickory_resolver::net::runtime::TokioRuntimeProvider;
-use hickory_resolver::proto::rr::rdata::svcb::{SvcParamKey, SvcParamValue};
-use hickory_resolver::proto::rr::{RData, RecordType};
-use hickory_resolver::TokioResolver;
+use rustls::{ClientConfig, ClientConnection, KeyLogFile, RootCertStore, Stream};
+
+/// DoH 端点：(IP, TLS server_name, 查询路径)，按优先级排列；用 IP 直连，避免解析 DoH 自己的域名。
+const DOH_ENDPOINTS: &[(&str, &str, &str)] = &[
+    ("1.12.12.12", "doh.pub", "/dns-query"),
+    ("120.53.53.53", "doh.pub", "/dns-query"),
+    ("1.1.1.1", "cloudflare-dns.com", "/dns-query"),
+    ("1.0.0.1", "cloudflare-dns.com", "/dns-query"),
+    ("8.8.8.8", "dns.google", "/dns-query"),
+    ("8.8.4.4", "dns.google", "/dns-query"),
+    ("9.9.9.9", "dns.quad9.net", "/dns-query"),
+    ("149.112.112.112", "dns.quad9.net", "/dns-query"),
+];
+
+/// 明文 DNS 服务器：ECH 配置的首选来源，DoH 只作兜底。
+const PLAINTEXT_SERVERS: &[&str] = &["223.5.5.5", "119.29.29.29"];
+
+/// 请求路径上等 DoH 的上限，超时就直接用调用方给的候补地址。
+const DNS_BUDGET: Duration = Duration::from_millis(300);
+
+/// 没有候补地址时，等明文 DNS 的上限。
+const PLAINTEXT_BUDGET: Duration = Duration::from_millis(1500);
+
+/// DoH 兜底（仅明文拿不到 ECH 配置时）的整体上限。
+const DOH_BUDGET: Duration = Duration::from_secs(8);
 
 /// 连接 ECH public name 的超时
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(3);
@@ -49,33 +75,61 @@ impl EchResponse {
     }
 }
 
-/// ECH HTTP 客户端
-///
-/// 通过 ECH (Encrypted Client Hello) 与 Cloudflare 托管域名建立加密 TLS 连接。
-/// 使用 `cloudflare-ech.com` 作为外层 SNI，内层真实 SNI 被加密保护。
+/// ECH HTTP 客户端：用 `cloudflare-ech.com` 作外层 SNI，内层真实 SNI 由 ECH 加密。
 pub struct EchClient {
     tls_config: Arc<ClientConfig>,
+    /// DoH 解析器：请求路径上补充候选地址
     resolver: TokioResolver,
+    /// 明文 DNS 解析器：ECH 配置的首选来源，也是无候补时的兜底
+    plaintext: TokioResolver,
     ech_public_name: String,
     /// 上次连接成功的地址，下次优先用它
     preferred: Mutex<Option<IpAddr>>,
 }
 
 impl EchClient {
-    /// 创建新的 ECH 客户端
-    ///
-    /// 自动从 DNS 获取 ECH 配置（HPKE 公钥），构建带 ECH 的 TLS 配置。
-    ///
-    /// # 参数
-    /// - `ech_public_name`: ECH 公钥发布域名，Cloudflare 托管域名通常用 `cloudflare-ech.com`
+    /// 创建客户端：先从 DNS 取 ECH 配置（明文优先、DoH 兜底），再构建带 ECH 的 TLS 配置。
     pub async fn new(ech_public_name: &str) -> Result<Self, Box<dyn Error>> {
-        let resolver = Self::build_dns_resolver()?;
+        let resolver = Self::build_doh_resolver()?;
+        let plaintext = Self::build_plaintext_resolver()?;
 
-        // 从 DNS HTTPS 记录获取 ECH 配置
-        let ech_configs = Self::lookup_ech_configs(&resolver, ech_public_name).await?;
-        if ech_configs.is_empty() {
-            return Err(format!("no ECH configs found for {ech_public_name}").into());
-        }
+        // 明文优先，拿不到再走限时的 DoH 兜底
+        let ech_configs = match Self::lookup_ech_configs(&[&plaintext], ech_public_name).await {
+            Ok(configs) if !configs.is_empty() => configs,
+            plaintext_result => {
+                let reason = match plaintext_result {
+                    Ok(_) => "plaintext DNS returned no ECH config".to_owned(),
+                    Err(e) => format!("plaintext DNS failed: {e}"),
+                };
+                match tokio::time::timeout(
+                    DOH_BUDGET,
+                    Self::lookup_ech_configs(&[&resolver], ech_public_name),
+                )
+                .await
+                {
+                    Ok(Ok(configs)) if !configs.is_empty() => configs,
+                    Ok(Ok(_)) => {
+                        return Err(format!(
+                            "no ECH configs found for {ech_public_name} ({reason}; DoH returned none)"
+                        )
+                        .into());
+                    }
+                    Ok(Err(e)) => {
+                        return Err(format!(
+                            "no ECH configs found for {ech_public_name} ({reason}; DoH failed: {e})"
+                        )
+                        .into());
+                    }
+                    Err(_) => {
+                        return Err(format!(
+                            "no ECH configs found for {ech_public_name} ({reason}; DoH timed out after {}s)",
+                            DOH_BUDGET.as_secs()
+                        )
+                        .into());
+                    }
+                }
+            }
+        };
 
         let ech_config = ech_configs
             .into_iter()
@@ -98,19 +152,13 @@ impl EchClient {
         Ok(Self {
             tls_config: Arc::new(config),
             resolver,
+            plaintext,
             ech_public_name: ech_public_name.to_owned(),
             preferred: Mutex::new(None),
         })
     }
 
-    /// 对目标域名发起 GET 请求
-    ///
-    /// # 参数
-    /// - `domain`: 目标域名（内层 SNI）
-    /// - `path`: 请求路径（如 `/api/v2/galleries/popular`）
-    /// - `query`: URL 查询参数，传空切片表示无参数
-    /// - `headers`: 额外的 HTTP 请求头，传空切片表示仅用默认头
-    /// - `candidates`: 额外的连接地址候补，传空切片表示只用 ECH public name 解析出的地址
+    /// 发起 GET 请求（`candidates` 为额外的连接地址候补）
     pub async fn get(
         &self,
         domain: &str,
@@ -127,14 +175,7 @@ impl EchClient {
         self.send_request(domain, &request, candidates).await
     }
 
-    /// 对目标域名发起 POST 请求（`application/x-www-form-urlencoded`）
-    ///
-    /// # 参数
-    /// - `domain`: 目标域名
-    /// - `path`: 请求路径
-    /// - `query`: URL 查询参数，传空切片表示无参数
-    /// - `form`: 表单键值对，会自动进行 URL 编码
-    /// - `headers`: 额外的 HTTP 请求头，传空切片表示仅用默认头
+    /// 发起 POST 请求（`application/x-www-form-urlencoded`，表单自动 URL 编码）
     pub async fn post(
         &self,
         domain: &str,
@@ -161,13 +202,7 @@ impl EchClient {
         .await
     }
 
-    /// 对目标域名发起 POST 请求，请求体已编码好，原样发送
-    ///
-    /// # 参数
-    /// - `body`: 请求体，不做任何编码
-    /// - `content_type`: 请求体的 Content-Type
-    /// - `candidates`: 额外的连接地址候补
-    /// - 其余同 [`EchClient::post`]
+    /// 发起 POST 请求，`body` 已编码好、原样发送
     pub async fn post_body(
         &self,
         domain: &str,
@@ -190,10 +225,7 @@ impl EchClient {
 
     // ── 内部方法 ──
 
-    /// 构造完整的 HTTP/1.1 请求报文
-    ///
-    /// 除 `Host` 与 `Connection` / `Accept-Encoding` 外全部请求头都由调用方给出，
-    /// 避免与调用方的同名头重复。
+    /// 拼一个 HTTP/1.1 请求报文（`Host`、`Connection`、`Accept-Encoding` 由这里补）
     fn build_request(
         &self,
         method: &str,
@@ -234,12 +266,7 @@ impl EchClient {
         Ok(req)
     }
 
-    /// 核心：建立 ECH 连接并发送 HTTP 请求
-    ///
-    /// 地址依次尝试：上次成功的地址 → ECH public name 解析出的地址（IPv4 优先）→ 候补地址。
-    ///
-    /// 候补地址由调用方给出：经测试只有"本来就在服务目标站点"的 Cloudflare IP 能用，
-    /// 别的 Cloudflare 边缘即使 ECH 握手成功，也会返回 Cloudflare 自己的错误页
+    /// 候选地址（候补在前，DNS 解析结果在后），逐个尝试直到成功
     async fn send_request(
         &self,
         domain: &str,
@@ -251,8 +278,8 @@ impl EchClient {
             .try_into()
             .map_err(|_| format!("invalid domain: {domain}"))?;
 
-        let mut addrs = self.candidate_addrs(candidates).await?;
-        // 上次成功的地址放最前：被封锁的地址要等一两分钟才恢复，换个地址更快
+        let mut addrs = self.candidate_addrs(candidates).await;
+        // 上次成功的地址放最前
         let preferred = *self.preferred.lock().unwrap();
         if let Some(pos) = addrs.iter().position(|a| Some(a.ip()) == preferred) {
             addrs.swap(0, pos);
@@ -272,18 +299,39 @@ impl EchClient {
         Err(last_err)
     }
 
-    /// 候选连接地址：ECH public name 的解析结果（仅IPv4）+ 调用方给的候补
-    async fn candidate_addrs(&self, candidates: &[IpAddr]) -> Result<Vec<SocketAddr>, Box<dyn Error>> {
-        let lookup = self.resolver.lookup_ip(&self.ech_public_name).await?;
+    /// 收集候选地址：调用方候补 + DNS 补充；DoH 超过 [`DNS_BUDGET`] 或失败都不影响请求。
+    async fn candidate_addrs(&self, candidates: &[IpAddr]) -> Vec<SocketAddr> {
         let mut addrs: Vec<SocketAddr> = candidates
             .iter()
             .map(|ip| SocketAddr::new(*ip, 443))
             .collect();
 
-        lookup.iter().filter(|ip| ip.is_ipv4())
-            .for_each(|ip| addrs.push(SocketAddr::new(ip, 443)));
+        // 先试 DoH，限时
+        let mut lookup =
+            tokio::time::timeout(DNS_BUDGET, self.resolver.lookup_ip(&self.ech_public_name))
+                .await
+                .ok()
+                .and_then(Result::ok);
 
-        Ok(addrs)
+        // 没有候补地址时才继续等明文 DNS
+        if lookup.is_none() && addrs.is_empty() {
+            lookup = tokio::time::timeout(
+                PLAINTEXT_BUDGET,
+                self.plaintext.lookup_ip(&self.ech_public_name),
+            )
+            .await
+            .ok()
+            .and_then(Result::ok);
+        }
+
+        if let Some(lookup) = lookup {
+            lookup
+                .iter()
+                .filter(|ip| ip.is_ipv4())
+                .for_each(|ip| addrs.push(SocketAddr::new(ip, 443)));
+        }
+
+        addrs
     }
 
     /// 连上单个地址完成一次请求
@@ -293,7 +341,7 @@ impl EchClient {
         server_name: ServerName<'static>,
         request: &str,
     ) -> Result<EchResponse, Box<dyn Error>> {
-        // 没有超时的话服务端卡住会一直占着调用线程
+        // 避免服务端卡住时一直占着调用线程
         let mut sock = TcpStream::connect_timeout(&sock_addr, CONNECT_TIMEOUT)?;
         sock.set_read_timeout(Some(IO_TIMEOUT))?;
         sock.set_write_timeout(Some(IO_TIMEOUT))?;
@@ -325,7 +373,7 @@ impl EchClient {
         let mut lines = header_section.lines();
         let status_line = lines.next().ok_or("empty HTTP response")?;
 
-        // 从 "HTTP/1.1 200 OK" 中提取状态码
+        // 从 "HTTP/1.1 200 OK" 取状态码
         let status = status_line
             .split_whitespace()
             .nth(1)
@@ -347,7 +395,7 @@ impl EchClient {
                 .map(|(_, v)| v.to_ascii_lowercase())
         };
 
-        // Cloudflare 对 API 响应常用 chunked；带 chunk 长度行会让 JSON/HTML 解析失败，必须先解码。
+        // Cloudflare 常用 chunked，先解码再交给上层
         let body = if header_value("transfer-encoding")
             .map(|v| v.contains("chunked"))
             .unwrap_or(false)
@@ -357,7 +405,7 @@ impl EchClient {
             body
         };
 
-        // 我们始终请求 Accept-Encoding: identity；若服务端仍压缩，明确报错而不是返回二进制垃圾。
+        // 只请求了 identity；若服务端仍压缩，明确报错
         if let Some(encoding) = header_value("content-encoding") {
             if !encoding.is_empty() && encoding != "identity" {
                 return Err(format!("unexpected content-encoding: {encoding}").into());
@@ -372,45 +420,115 @@ impl EchClient {
         })
     }
 
-    /// 构建 DNS 解析器（优先 Cloudflare UDP DNS）
-    fn build_dns_resolver() -> Result<TokioResolver, Box<dyn Error>> {
-        static CF_IPS: &[IpAddr] = &[
-            IpAddr::V4(Ipv4Addr::new(1, 1, 1, 1)),
-            IpAddr::V4(Ipv4Addr::new(1, 0, 0, 1)),
-        ];
-
-        Ok(TokioResolver::builder_with_config(
-            ResolverConfig::udp_and_tcp(&ServerGroup {
-                ips: CF_IPS,
-                server_name: "cloudflare-dns.com",
-                path: "/dns-query",
-            }),
-            TokioRuntimeProvider::default(),
-        )
-        .build()?)
+    /// 基础 DNS 选项
+    fn dns_opts() -> ResolverOpts {
+        let mut opts = ResolverOpts::default();
+        opts.timeout = Duration::from_secs(4);
+        opts.attempts = 1;
+        opts
     }
 
-    /// 从域名的 HTTPS DNS 记录中获取 ECH 配置列表
-    async fn lookup_ech_configs(
-        resolver: &TokioResolver,
-        domain: &str,
-    ) -> Result<Vec<EchConfigListBytes<'static>>, Box<dyn Error>> {
-        let lookup = resolver.lookup(domain, RecordType::HTTPS).await?;
-        let mut ech_config_lists = Vec::new();
+    /// DoH 选项：强制按配置顺序用端点（默认策略会按随机初始 SRTT 重排）
+    fn doh_resolver_opts() -> ResolverOpts {
+        let mut opts = Self::dns_opts();
+        opts.server_ordering_strategy = ServerOrderingStrategy::UserProvidedOrder;
+        opts
+    }
 
-        for r in lookup.answers() {
-            let RData::HTTPS(svcb) = &r.data else {
-                continue;
-            };
+    /// 明文选项：UDP 查询便宜，重试一次比换服务器等超时更划算
+    fn plaintext_resolver_opts() -> ResolverOpts {
+        let mut opts = ResolverOpts::default();
+        opts.timeout = Duration::from_secs(2);
+        opts.attempts = 2;
+        opts
+    }
 
-            for (key, value) in &svcb.svc_params {
-                if let (SvcParamKey::EchConfigList, SvcParamValue::EchConfigList(e)) = (key, value) {
-                    ech_config_lists.push(EchConfigListBytes::from(e.clone().0));
-                }
-            }
+    /// 构建 DoH 解析器
+    fn build_doh_resolver() -> Result<TokioResolver, Box<dyn Error>> {
+        let servers: Vec<NameServerConfig> = DOH_ENDPOINTS
+            .iter()
+            .filter_map(|(ip, server_name, path)| {
+                let ip: IpAddr = ip.parse().ok()?;
+                Some(NameServerConfig::https(
+                    ip,
+                    Arc::from(*server_name),
+                    Some(Arc::from(*path)),
+                ))
+            })
+            .collect();
+
+        if servers.is_empty() {
+            return Err("no DoH endpoint configured".into());
         }
 
-        Ok(ech_config_lists)
+        TokioResolver::builder_with_config(
+            ResolverConfig::from_parts(None, vec![], servers),
+            TokioRuntimeProvider::default(),
+        )
+        .with_options(Self::doh_resolver_opts())
+        .build()
+        .map_err(|e| format!("doh resolver: {e}").into())
+    }
+
+    /// 构建明文 DNS 解析器
+    fn build_plaintext_resolver() -> Result<TokioResolver, Box<dyn Error>> {
+        let servers: Vec<NameServerConfig> = PLAINTEXT_SERVERS
+            .iter()
+            .filter_map(|ip| ip.parse::<IpAddr>().ok())
+            .map(NameServerConfig::udp_and_tcp)
+            .collect();
+
+        if servers.is_empty() {
+            return Err("no plaintext DNS server configured".into());
+        }
+
+        TokioResolver::builder_with_config(
+            ResolverConfig::from_parts(None, vec![], servers),
+            TokioRuntimeProvider::default(),
+        )
+        .with_options(Self::plaintext_resolver_opts())
+        .build()
+        .map_err(|e| format!("plaintext resolver: {e}").into())
+    }
+
+    /// 从 HTTPS 记录里取 ECH 配置列表，按给定顺序依次尝试
+    async fn lookup_ech_configs(
+        resolvers: &[&TokioResolver],
+        domain: &str,
+    ) -> Result<Vec<EchConfigListBytes<'static>>, Box<dyn Error>> {
+        let mut last_err: Option<Box<dyn Error>> = None;
+
+        for resolver in resolvers {
+            let lookup = match resolver.lookup(domain, RecordType::HTTPS).await {
+                Ok(lookup) => lookup,
+                Err(e) => {
+                    last_err = Some(Box::new(e));
+                    continue;
+                }
+            };
+
+            let mut ech_config_lists = Vec::new();
+            for r in lookup.answers() {
+                let RData::HTTPS(svcb) = &r.data else {
+                    continue;
+                };
+
+                for (key, value) in &svcb.svc_params {
+                    if let (SvcParamKey::EchConfigList, SvcParamValue::EchConfigList(e)) =
+                        (key, value)
+                    {
+                        ech_config_lists.push(EchConfigListBytes::from(e.clone().0));
+                    }
+                }
+            }
+
+            if !ech_config_lists.is_empty() {
+                return Ok(ech_config_lists);
+            }
+            last_err = Some(format!("no ECH config in HTTPS records of {domain}").into());
+        }
+
+        Err(last_err.unwrap_or_else(|| "no resolver available".into()))
     }
 }
 
