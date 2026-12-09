@@ -8,6 +8,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.xlrr.roambendom.LocalSharedTransitionScope
 import com.xlrr.roambendom.config.ConfigUtil
@@ -23,6 +24,8 @@ import roambendom.composeapp.generated.resources.click_reload
 import roambendom.composeapp.generated.resources.error_info
 import roambendom.composeapp.generated.resources.nothing
 import roambendom.composeapp.generated.resources.search_no_more
+
+private val StaggeredGridCrossAxisSpacing = 2.dp
 
 @Composable
 private fun LoadingIndexer(spm: SearchParameterModel, ss: CoroutineScope) {
@@ -87,7 +90,7 @@ fun InfiniteScrollStaggeredGrid(modifier: Modifier, state: LazyStaggeredGridStat
         LazyVerticalStaggeredGrid(
             columns,
             modifier,
-            horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally),
+            horizontalArrangement = Arrangement.spacedBy(StaggeredGridCrossAxisSpacing, Alignment.CenterHorizontally),
             verticalItemSpacing = 4.dp,
             state = state
         ) {
@@ -190,7 +193,16 @@ fun SearchContent(modifier: Modifier,searchParameterModel: SearchParameterModel,
         }
         InfiniteScrollList(modifier, lstate, searchParameterModel, header, listMain, load, ss)
     } else {
-        val lstate = searchParameterModel.scrollState as? LazyStaggeredGridState ?: rememberLazyStaggeredGridState()
+        // 在列数改变时重建State
+        val laneCount = (columns as? MaxSize)
+            ?.laneCount(LocalDensity.current, StaggeredGridCrossAxisSpacing)
+        val lstate = remember(laneCount) {
+            val old = searchParameterModel.scrollState as? LazyStaggeredGridState
+            LazyStaggeredGridState(
+                initialFirstVisibleItemIndex = old?.firstVisibleItemIndex ?: 0,
+                initialFirstVisibleItemOffset = old?.firstVisibleItemScrollOffset ?: 0
+            )
+        }
         SideEffect {
             searchParameterModel.scrollState = lstate
             GlobalData.forListState = lstate

@@ -375,23 +375,40 @@ fun ProgressiveImage(
 @Composable
 expect fun Coil3SaveImageButton(imgRequest: ImageRequest, icon: Painter)
 
-class MaxSize(private val size: Dp, private val maxCount: Int, private val perDecrease: Dp = 0.dp) : StaggeredGridCells {
+// avoid issue：https://issuetracker.google.com/issues/594831219
+class MaxSize(
+    private val size: Dp,
+    private val maxCount: Int,
+    private val perDecrease: Dp = 0.dp,
+    private val referenceWidth: Dp? = null,
+) : StaggeredGridCells {
+    fun laneCount(density: Density, spacing: Dp): Int {
+        val reference = ((referenceWidth ?: return 0) - 80.dp).coerceAtLeast(0.dp)
+        return with(density) { resolveLaneCount(reference.roundToPx(), spacing.roundToPx()) }
+    }
+
+    private fun Density.resolveLaneCount(reference: Int, spacing: Int): Int {
+        val px = size.roundToPx()
+        if (reference <= px) return 1
+        return min(round((reference + spacing.toDouble()) / (px + spacing)).toInt(), maxCount)
+            .coerceAtLeast(1)
+    }
+
     override fun Density.calculateCrossAxisCellSizes(
         availableSize: Int,
         spacing: Int
     ): IntArray {
         val px = size.roundToPx()
         val p = perDecrease.roundToPx()
-        return if (availableSize > px) {
-            val num = min(round((availableSize + spacing.toDouble()) / (px + spacing)).toInt(), maxCount)
-            var sz = (availableSize - (num - 1) * spacing) / num
-            if (p > 0 && num > 1 && px > sz) { //添加这个判断是为了减少StaggeredGrid因为项目大小微调而产生的鬼畜
-                sz = px - p * ceil((px - sz).toDouble() / p).toInt()
-            }
-            IntArray(num) { min(sz, px) }
-        } else {
-            IntArray(1) {availableSize}
+        val available = availableSize.coerceAtLeast(0)
+        val num = referenceWidth?.let {
+            resolveLaneCount((it - 80.dp).coerceAtLeast(0.dp).roundToPx(), spacing)
+        } ?: resolveLaneCount(available, spacing)
+        var sz = (available - (num - 1) * spacing) / num
+        if (p > 0 && num > 1 && px > sz) { //添加这个判断是为了减少StaggeredGrid因为项目大小微调而产生的鬼畜
+            sz = px - p * ceil((px - sz).toDouble() / p).toInt()
         }
+        return IntArray(num) { min(sz, px).coerceAtLeast(1) }
     }
 }
 
@@ -403,5 +420,6 @@ fun defaultStaggeredGridCell(
 ): MaxSize = MaxSize(
     baseSize,
     max(6f, width.value / 216 - 2).toInt(),
-    decreaseStep
+    decreaseStep,
+    referenceWidth = width
 )
