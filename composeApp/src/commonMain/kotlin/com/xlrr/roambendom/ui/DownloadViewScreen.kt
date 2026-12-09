@@ -41,7 +41,7 @@ fun DownloadViewScreen(modifier: Modifier) {
             .filter { it.value.getFileSize() > 0 && it.value.fileSize() < it.value.getFileSize() }
             .toList()
     }
-    LazyColumn(modifier = modifier) {
+    LazyColumn(modifier) {
         item("DownloadInfo") {
             Row {
                 Text("Total ${entries.size}")

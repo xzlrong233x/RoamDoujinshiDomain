@@ -304,11 +304,11 @@ fun DetailScreen(detailModel: BaseDetailModel, modifier: Modifier = Modifier) {
         detailModel.reloadIfEmpty()
     }
     val co = rememberCoroutineScope()
-    Scaffold(modifier.fillMaxSize()) { pd ->
+    Box(modifier.fillMaxSize()) {
         CtrlPullToRefreshBox(
             detailModel.loading,
             {co.launch { detailModel.refresh() }},
-            Modifier.fillMaxSize().padding(pd),
+            Modifier.fillMaxSize(),
             contentAlignment =  Alignment.TopCenter
         ) {
             if (detailModel.error != null) {

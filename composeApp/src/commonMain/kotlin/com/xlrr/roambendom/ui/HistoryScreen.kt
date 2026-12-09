@@ -68,7 +68,7 @@ fun HistoryScreen(modifier: Modifier, searchParameterModel: SearchParameterModel
     val mx = LocalWindowSize.current.width
     StandardSearchLikeWithUp(searchParameterModel, modifier) {
         SearchContent(
-            modifier,
+            Modifier,
             searchParameterModel,
             defaultStaggeredGridCell(LocalWindowSize.current.width),
             mx < SmallScreenDpLine && !ConfigUtil.forceGrid.value,

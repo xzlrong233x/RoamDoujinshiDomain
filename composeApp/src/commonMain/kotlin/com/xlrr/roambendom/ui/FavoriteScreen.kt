@@ -234,7 +234,7 @@ fun FavoriteScreen(modifier: Modifier, searchParameterModel: FavoriteScreenModel
             )
         )) {
             SearchContent(
-                modifier,
+                Modifier,
                 searchParameterModel,
                 defaultStaggeredGridCell(LocalWindowSize.current.width),
                 false,

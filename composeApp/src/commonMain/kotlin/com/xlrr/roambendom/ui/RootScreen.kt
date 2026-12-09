@@ -932,11 +932,7 @@ fun AdaptiveScaffold(content: @Composable (PaddingValues) -> Unit) {
                     }
                 }
             },
-            floatingActionButtonPosition = FabPosition.Start,
-            contentWindowInsets = WindowInsets(
-                top = 0.dp,
-                bottom = 0.dp
-            )
+            floatingActionButtonPosition = FabPosition.Start
         ) { x ->
             val h: Float by remember(shouldShowSearch, GlobalData.nav.backStack.size,
                 smallMode, topBarState.toolbarOffsetHeightPx) {
@@ -948,7 +944,7 @@ fun AdaptiveScaffold(content: @Composable (PaddingValues) -> Unit) {
                     }
                 }
             }
-            Box(Modifier.padding(x)) {
+            Box(Modifier) {
                 Column(Modifier.nestedScroll(topBarState.nestedScrollConnection)) {
                     Spacer(Modifier.background(Color(0,0,0,0))
                         .height(with(LocalDensity.current){h.toDp()}))
@@ -961,7 +957,7 @@ fun AdaptiveScaffold(content: @Composable (PaddingValues) -> Unit) {
                             label = "RailShow"
                         ) {
                             NavigationRail(
-                                Modifier.fillMaxHeight().padding(x),
+                                Modifier.fillMaxHeight(),
                             ) {
                                 navItems.forEach {
                                     NavigationRailItem(
@@ -1042,11 +1038,15 @@ fun RootScreen(modifier: Modifier = Modifier) {
 }
 
 @Composable
-@Preview
+@Preview(
+    showSystemUi = true,
+)
 fun Test() {
     AdaptiveScaffold {
-        Box(Modifier.fillMaxSize(), Alignment.Center) {
-            Text("HHHHHHHH")
+        LazyColumn(Modifier.fillMaxSize().padding(it).background(Color.Red)) {
+            items(30, {x->x}) {
+                Text("123456", Modifier.padding(12.dp).background(Color.White))
+            }
         }
     }
 }

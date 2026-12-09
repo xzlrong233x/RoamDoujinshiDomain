@@ -224,7 +224,9 @@ fun StandardSearchLikeWithUp(searchParameterModel: SearchParameterModel,
                     Text("UP")
                 }
             }
-        }) {pd ->
+        },
+        contentWindowInsets = WindowInsets()
+    ) {pd ->
         CtrlPullToRefreshBox(
             searchParameterModel.loading && searchParameterModel.refreshing,
             {ss.launch { searchParameterModel.refresh() }},
@@ -268,7 +270,7 @@ fun SearchScreen(modifier: Modifier, searchParameterModel: SearchParameterModel)
     val mx = LocalWindowSize.current.width
     StandardSearchLikeWithUp(searchParameterModel, modifier) {
         SearchContent(
-            modifier,
+            Modifier,
             searchParameterModel,
             defaultStaggeredGridCell(LocalWindowSize.current.width),
             mx < SmallScreenDpLine && !ConfigUtil.forceGrid.value

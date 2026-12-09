@@ -24,12 +24,7 @@ import com.xlrr.roambendom.nav.Routes
 import com.xlrr.roambendom.network.PIXIVApiHelper
 import com.xlrr.roambendom.utils.*
 import org.jetbrains.compose.resources.stringResource
-import roambendom.composeapp.generated.resources.Res
-import roambendom.composeapp.generated.resources.ai_warn
-import roambendom.composeapp.generated.resources.new_updates
-import roambendom.composeapp.generated.resources.pixiv_login_btn
-import roambendom.composeapp.generated.resources.pixiv_no_login_info
-import roambendom.composeapp.generated.resources.popular
+import roambendom.composeapp.generated.resources.*
 
 enum class HomeSelection {
     NH,
@@ -114,7 +109,7 @@ fun HomeScreen(modifier: Modifier = Modifier, viewModel: HomeViewModel = viewMod
     val curSpm = if (viewModel.local == HomeSelection.NH) viewModel.spm else viewModel.pixivSPM
     StandardSearchLikeWithUp(
         curSpm,
-        modifier
+        Modifier
     ) {
         SearchContent(
             modifier,
