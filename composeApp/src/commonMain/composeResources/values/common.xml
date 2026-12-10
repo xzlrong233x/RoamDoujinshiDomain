@@ -9,6 +9,8 @@
     <string name="confirm">confirm</string>
     <string name="open">open</string>
     <string name="copy">copy</string>
+    <string name="jump">jump</string>
+    <string name="copied_label">Copied</string>
     <string name="clear_all">Clear All</string>
     <string name="ai_warn">*With AI</string>
     <string name="home_label">Home</string>

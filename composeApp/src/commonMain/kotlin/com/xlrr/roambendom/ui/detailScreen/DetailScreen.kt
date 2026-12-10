@@ -25,28 +25,38 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil3.compose.LocalPlatformContext
+import androidx.compose.ui.platform.LocalClipboard
 import com.xlrr.roambendom.LocalAnimatedVisibilityScope
+import com.xlrr.roambendom.clipEntryOf
 import com.xlrr.roambendom.LocalSharedTransitionScope
 import com.xlrr.roambendom.config.LocalPlatformForUI
 import com.xlrr.roambendom.config.UIEnablePlatform
 import com.xlrr.roambendom.data.ArtworkInfo
+import com.xlrr.roambendom.data.ArtworkTag
+import com.xlrr.roambendom.data.MessageData
 import com.xlrr.roambendom.data.SearchItemData
+import com.xlrr.roambendom.data.nh.NHGalleryTagType
 import com.xlrr.roambendom.download.DownloadManager
 import com.xlrr.roambendom.download.ImageQuality
 import com.xlrr.roambendom.download.downloadItems
 import com.xlrr.roambendom.download.prepareDownloadTarget
 import com.xlrr.roambendom.manager.FavoriteDataManager
 import com.xlrr.roambendom.manager.HistoryDataManager
+import com.xlrr.roambendom.manager.MessageManager
 import com.xlrr.roambendom.model.detail.BaseDetailModel
 import com.xlrr.roambendom.model.detail.NHDetailModel
 import com.xlrr.roambendom.model.detail.PIXIVDetailModel
+import com.xlrr.roambendom.model.search.SearchParameterModel
 import com.xlrr.roambendom.nav.Routes
 import com.xlrr.roambendom.network.UrlWithSize
 import com.xlrr.roambendom.utils.*
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import roambendom.composeapp.generated.resources.*
+import kotlin.time.Duration.Companion.seconds
 
 // 我使用SelectionContainer的时候，曾遇到过一个关于select range的报错，不过我难以复现。
 
@@ -215,23 +225,11 @@ fun NHDetail(details: NHDetailModel) {
                                             Modifier.padding(0.dp, 2.dp),
                                             style = typography.bodyLarge
                                         )
-                                        if (it.page > 0) Text(
-                                            stringResource(Res.string.page).format(it.page),
-                                            style = typography.titleMedium
-                                        )
-                                        Text(
-                                            stringResource(Res.string.language).format(it.language.toString().lowercase()),
-                                            style = typography.titleMedium
-                                        )
-                                        Text(
-                                            stringResource(Res.string.love_count).format(it.likeCount),
-                                            style = typography.titleMedium
-                                        )
+                                        if (it.page > 0) MetaRow(Res.drawable.pages_icon, it.page.toString())
+                                        MetaRow(Res.drawable.globe_icon, it.language.toString().lowercase())
+                                        MetaRow(Res.drawable.heart_icon, it.likeCount.toString())
                                         if (it.time > 0) {
-                                            Text(
-                                                TimeUtil.formatTime(it.time),
-                                                style = typography.titleMedium
-                                            )
+                                            MetaRow(Res.drawable.history_icon, TimeUtil.formatTime(it.time))
                                         }
                                     }
                                 }
@@ -288,9 +286,9 @@ fun NHDetail(details: NHDetailModel) {
             ) {
                 Column(Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally) {
-                    MultiCardTagBox(stringResource(Res.string.tags), details.content?.tags.orEmpty().map { it.name }) //TODO: 实现标签搜索
-                    MultiCardTagBox(stringResource(Res.string.artists), details.content?.authors.orEmpty())
-                    MultiCardTagBox(stringResource(Res.string.groups), details.content?.groups.orEmpty())
+                    ArtworkTagCard(details.content?.tags.orEmpty())
+                    MultiCardTagBox(stringResource(Res.string.artists), NHGalleryTagType.artist, details.content?.authors.orEmpty())
+                    MultiCardTagBox(stringResource(Res.string.groups), NHGalleryTagType.group, details.content?.groups.orEmpty())
                 }
             }
         }
@@ -339,25 +337,115 @@ fun DetailScreen(detailModel: BaseDetailModel, modifier: Modifier = Modifier) {
     }
 }
 
+private fun nhTagQuery(tag: ArtworkTag): String {
+    val type = tag.type ?: return tag.tag
+    return "$type:${tag.tag.quotationMarksIf()}"
+}
+
 @Composable
-private fun MultiCardTagBox(head: String,list: List<String>) {
+private fun MetaRow(icon: DrawableResource, value: String) {
+    Row(
+        Modifier.padding(top = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            painterResource(icon),
+            null,
+            Modifier.size(20.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(value, style = typography.titleMedium)
+    }
+}
+
+@Composable
+private fun TagChipWithActions(tag: ArtworkTag) {
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+    ArtworkTagChip(
+        tag,
+        onJump = {
+            GlobalData.nav.push(
+                Routes.Root.Search(SearchParameterModel(nhTagQuery(tag)))
+            )
+        },
+        onCopy = {
+            scope.launch {
+                clipboard.setClipEntry(clipEntryOf(tag.tag))
+                MessageManager.addMessage(
+                    MessageData(
+                        Res.string.copied_label.orResource(),
+                        tag.tag.orResource(),
+                        3.seconds
+                    )
+                )
+            }
+        }
+    )
+}
+
+private fun NHGalleryTagType?.labelRes(): StringResource = when (this) {
+    NHGalleryTagType.parody -> Res.string.tag_type_parody
+    NHGalleryTagType.character -> Res.string.tag_type_character
+    NHGalleryTagType.category -> Res.string.tag_type_category
+    else -> Res.string.tag_type_tag
+}
+
+@Composable
+private fun ArtworkTagCard(tags: List<ArtworkTag>) {
+    if (tags.isEmpty()) return
+    val groups = remember(tags) {
+        listOf(
+            NHGalleryTagType.parody,
+            NHGalleryTagType.character,
+            NHGalleryTagType.category,
+            NHGalleryTagType.tag
+        ).mapNotNull { type ->
+            tags.filter { (it.type ?: NHGalleryTagType.tag) == type }
+                .takeIf { it.isNotEmpty() }?.let { type to it }
+        }
+    }
+    DetailBox {
+        Text(stringResource(Res.string.tags), style = typography.headlineSmall)
+        Spacer(Modifier.height(12.dp))
+        Column(Modifier.fillMaxWidth()) {
+            groups.forEach { (type, list) ->
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                    Text(
+                        stringResource(type.labelRes()),
+                        // 与首行胶囊（28dp）等高并垂直居中，避免标签整体偏下
+                        Modifier.width(42.dp).height(28.dp)
+                            .wrapContentHeight(Alignment.CenterVertically),
+                        style = typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    FlowRow(
+                        Modifier.weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        list.forEach { t -> TagChipWithActions(t) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MultiCardTagBox(head: String, type: NHGalleryTagType, list: List<String>) {
     if (list.isNotEmpty()) {
         DetailBox {
-            Text(head,
-                style = typography.headlineMedium)
+            Text(head, style = typography.headlineSmall)
             Spacer(Modifier.height(12.dp))
-            SelectionContainer {
-                FlowRow(Modifier.fillMaxWidth()) {
-                    for (x in list) {
-                        CardLabel(
-                            x,
-                            shape = RoundedCornerShape(15),
-                            sufColor = Color(142, 142, 142, 255),
-                            fontColor = Color.Black,
-                            fontStyle = typography.bodyLarge,
-                            modifier = Modifier.padding(4.dp)
-                        )
-                    }
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                list.forEach { name ->
+                    TagChipWithActions(ArtworkTag(name, type = type))
                 }
             }
         }

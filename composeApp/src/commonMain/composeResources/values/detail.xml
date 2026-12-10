@@ -3,6 +3,10 @@
     <string name="love_count">Love Count: %s</string>
     <string name="language">Language: %s</string>
     <string name="tags">Tags</string>
+    <string name="tag_type_parody">Parodies</string>
+    <string name="tag_type_character">Characters</string>
+    <string name="tag_type_category">Categories</string>
+    <string name="tag_type_tag">Tags</string>
     <string name="groups">Groups</string>
     <string name="artists">Artists</string>
     <string name="load_ori">Load Original</string>

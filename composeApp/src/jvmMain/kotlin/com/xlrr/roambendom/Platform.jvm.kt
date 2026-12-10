@@ -10,6 +10,7 @@ import com.xlrr.roambendom.gif.GifImage
 import com.xlrr.roambendom.gif.MultiImagePlayer
 import com.xlrr.roambendom.gif.UgoiraDecoder
 import org.jetbrains.skia.Image
+import java.awt.datatransfer.StringSelection
 
 class JVMPlatform : Platform {
     override val name: String = "Java ${System.getProperty("java.version")}"
@@ -35,5 +36,6 @@ actual fun DrawScope.drawSpecial(img: MultiImagePlayer<*>) {
 
 @OptIn(ExperimentalComposeUiApi::class)
 actual fun clipEntryOf(oj: Any): ClipEntry? {
-    return ClipEntry(oj)
+    val tr = StringSelection(oj.toString())
+    return ClipEntry(tr)
 }

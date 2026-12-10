@@ -157,7 +157,11 @@ object NHWebHelper {
         info.cover = s.cover.path.connectWithCdn(true)
         info.title = s.title.english
         info.altitle = s.title.japanese ?: ""
-        info.tags = s.tags.filter { it.type == NHGalleryTagType.tag }.map { Tag(it.name) }
+        info.tags = s.tags.filter {
+            !listOf(NHGalleryTagType.artist, NHGalleryTagType.group, NHGalleryTagType.language).contains(it.type)
+        }.map {
+            ArtworkTag(it.name, count = it.count, type = it.type)
+        }
         info.groups = s.tags.filter { it.type == NHGalleryTagType.group }.map { it.name }
         info.authors = s.tags.filter { it.type == NHGalleryTagType.artist }.map { it.name }
         info.page = s.numPages

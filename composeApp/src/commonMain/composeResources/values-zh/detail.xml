@@ -3,6 +3,10 @@
     <string name="love_count">喜好数：%s</string>
     <string name="language">语言：%s</string>
     <string name="tags">标签</string>
+    <string name="tag_type_parody">作品</string>
+    <string name="tag_type_character">角色</string>
+    <string name="tag_type_category">分类</string>
+    <string name="tag_type_tag">标签</string>
     <string name="groups">团体</string>
     <string name="artists">作者</string>
     <string name="load_ori">加载原图</string>

@@ -62,7 +62,6 @@ import org.jetbrains.compose.resources.stringResource
 import roambendom.composeapp.generated.resources.*
 import kotlin.math.min
 
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun AskUrlWayDialog(url: String?, change: (String?) -> Unit) {
     url?.let {
@@ -555,10 +554,10 @@ private fun LazyListScope.pixivTags(details: PIXIVDetailModel) {
                         Text(stringResource(Res.string.ai_gen), fontWeight = FontWeight.Bold)
                     }
                     ct.tags.forEach {
-                        if (!it.name.contains("R-18G*".toRegex())) {
+                        if (!it.tag.contains("R-18G*".toRegex())) {
                             Text(buildAnnotatedString {
                                 withStyle(style = SpanStyle(fontSize = MaterialTheme.typography.bodyMedium.fontSize)) {
-                                    append("#${it.name}")
+                                    append("#${it.tag}")
                                 }
                                 addLink(LinkAnnotation.Clickable(
                                     "jump",
@@ -568,13 +567,13 @@ private fun LazyListScope.pixivTags(details: PIXIVDetailModel) {
                                 ) { _ ->
                                     GlobalData.nav.push(
                                         Routes.Root.Search(
-                                            SearchParameterModel(it.name).config {
+                                            SearchParameterModel(it.tag).config {
                                                 searchTarget.setAll(1)
                                             }
                                         )
                                     )
-                                },1,"#${it.name}".length)
-                                it.translatedName?.let { name ->
+                                },1,"#${it.tag}".length)
+                                it.subTag?.let { name ->
                                     withStyle(style = SpanStyle(Color.Gray, MaterialTheme.typography.labelSmall.fontSize)) {
                                         append(name)
                                     }

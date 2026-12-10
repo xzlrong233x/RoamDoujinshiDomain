@@ -236,7 +236,7 @@ object PIXIVApiHelper {
         )
 
         info.title = detail.title
-        info.tags = detail.tags
+        info.tags = detail.tags.map { ArtworkTag.of(it) }
         info.authors = listOf(detail.user.name, detail.user.id.toString())
         info.description = detail.caption
         info.page = detail.pageCount
