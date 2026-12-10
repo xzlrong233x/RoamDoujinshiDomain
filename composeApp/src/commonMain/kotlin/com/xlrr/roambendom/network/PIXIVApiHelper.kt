@@ -485,25 +485,21 @@ object PIXIVApiHelper {
     @Deprecated("Use illustRelated() which fetches related illusts in one App API call")
     suspend fun recommendArtwork(id: String, limit: Int = 18) = recommendWork(id, "illust", limit)
 
-    suspend fun requestTokenWithCode(code: String, codeVerifier: String) : Pair<String, String> {
+    suspend fun requestTokenWithCode(code: String, codeVerifier: String): JsonObject {
         try {
             val s = "\\{.+\\}".toRegex().find(EchRequestRustClass.requestOAuthToken(code, codeVerifier))?.value ?: ""
-            NetHelper.json.decodeFromString<JsonObject>(s).let {
-                return Pair(it.getAsString("access_token"),it.getAsString("refresh_token"))
-            }
+            return NetHelper.json.decodeFromString<JsonObject>(s)
         } catch (_: Exception) {
-            return Pair("","")
+            return JsonObject(mapOf())
         }
     }
 
-    suspend fun requestTokenWithToken(refToken: String): Pair<String, Instant> {
+    suspend fun requestTokenWithToken(refToken: String): JsonObject {
         try {
             val s = "\\{.+\\}".toRegex().find(EchRequestRustClass.refreshOAuthToken(refToken))?.value ?: ""
-            NetHelper.json.decodeFromString<JsonObject>(s).let {
-                return Pair(it.getAsString("access_token"), Clock.System.now() + it.getAsInt("expires_in").seconds)
-            }
+            return NetHelper.json.decodeFromString<JsonObject>(s)
         } catch (_: Exception) {
-            return Pair("", Clock.System.now())
+            return JsonObject(mapOf())
         }
     }
 

@@ -6,6 +6,7 @@ import kotlin.io.encoding.Base64
 import kotlin.random.Random
 
 actual fun encryptSP(input: String): String { // TODO: 用上KeyGenerated
+    if (input.isEmpty()) return ""
     val cipher = Cipher.getInstance("AES")
     var password = ByteArray(24) { Random.nextInt(21, 127).toByte() }.toString(Charsets.UTF_8)
 
@@ -38,6 +39,7 @@ actual fun encryptSP(input: String): String { // TODO: 用上KeyGenerated
 }
 
 actual fun decryptSP(input: String): String {
+    if (input.isEmpty()) return ""
     try {
         val sb = StringBuilder()
         val bp = StringBuilder().apply {

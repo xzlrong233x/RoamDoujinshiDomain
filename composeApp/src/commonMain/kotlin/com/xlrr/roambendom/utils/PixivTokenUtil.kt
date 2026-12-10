@@ -1,9 +1,12 @@
 package com.xlrr.roambendom.utils
 
 import com.xlrr.roambendom.config.ConfigUtil
+import com.xlrr.roambendom.data.pixiv.SelfAccountData
+import com.xlrr.roambendom.network.NetHelper
 import com.xlrr.roambendom.network.PIXIVApiHelper
 import io.ktor.client.request.*
 import io.ktor.http.*
+import kotlinx.serialization.json.decodeFromJsonElement
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -23,18 +26,12 @@ object PixivTokenUtil {
         }
     }
 
-    fun setToken(a: String, b: String, c: String) {
-        ConfigUtil.pixivToken.value = encryptSP(listOf(a,b,c).joinToString("|"))
-        reload()
-    }
-
     private var codeVerifier: String = ""
     private var codeChallenge: String =""
-    const val CLIENT_ID = "MOBrBDS8blbauoSck0ZfDbtuzpyT"
-    const val CLIENT_SECRET = "lsACyCD94FhDUtGTXi3QzcFE2uU1hqtDaKeqrdwj"
     var accessToken = ""
         private set
     private var passTime: Instant = Clock.System.now()
+    private var currentUser: SelfAccountData? = null
 
     fun genCodeChallenge() : String {
         codeVerifier = CryptUtil.generateCodeVerifier()
@@ -42,12 +39,18 @@ object PixivTokenUtil {
         return codeChallenge
     }
 
+    suspend fun awaitCurrentUserOnline(): SelfAccountData? {
+        verifyToken(ConfigUtil.getPRToken())
+        return currentUser
+    }
+
     suspend fun handleCode(code: String) {
         if (codeVerifier.isEmpty() || codeChallenge.isEmpty()) return
         val r = PIXIVApiHelper.requestTokenWithCode(code, codeVerifier)
-        accessToken = r.first
+        accessToken = r.getAsString("access_token")
         passTime = Clock.System.now() + 3600.seconds
-        ConfigUtil.setPRToken(r.second)
+        ConfigUtil.setPRToken(r.getAsString("refresh_token"))
+        currentUser = r["user"]?.let { NetHelper.json.decodeFromJsonElement<SelfAccountData>(it) }
         codeVerifier = ""
         codeChallenge = ""
     }
@@ -55,11 +58,13 @@ object PixivTokenUtil {
     suspend fun verifyToken(rToken: String) : Boolean {
         if (accessToken == "" || Clock.System.now() >= passTime) {
             val r = PIXIVApiHelper.requestTokenWithToken(rToken)
-            if (r.first.isEmpty()) {
+            val at = r.getAsString("access_token")
+            if (at.isEmpty()) {
                 return false
             }
-            accessToken = r.first
-            passTime = r.second
+            currentUser = r["user"]?.let { NetHelper.json.decodeFromJsonElement<SelfAccountData>(it) }
+            accessToken = at
+            passTime = Clock.System.now() + r.getAsInt("expires_in").seconds
         }
         return true
     }

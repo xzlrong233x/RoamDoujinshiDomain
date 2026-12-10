@@ -5,4 +5,6 @@
     <string name="account_login">Account Login</string>
     <string name="i_know">I know</string>
     <string name="desktop_login_info">you should log in pixiv in browser, and parse the code in field, if you don't know the info, use token login please</string>
+    <string name="pixiv_no_login_label">you haven't logged in pixiv</string>
+    <string name="can_cover_else">You can still use the following methods to log in new account</string>
 </resources>

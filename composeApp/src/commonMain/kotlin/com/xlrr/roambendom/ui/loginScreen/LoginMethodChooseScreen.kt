@@ -1,31 +1,33 @@
 package com.xlrr.roambendom.ui.loginScreen
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xlrr.roambendom.config.ConfigUtil
+import com.xlrr.roambendom.model.NormalRequestModel
 import com.xlrr.roambendom.nav.Routes
 import com.xlrr.roambendom.ui.RootBarHeight
+import com.xlrr.roambendom.utils.CenterCircular
+import com.xlrr.roambendom.utils.DefaultErrorHandleImage
 import com.xlrr.roambendom.utils.GlobalData
 import com.xlrr.roambendom.utils.PixivTokenUtil
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
-import roambendom.composeapp.generated.resources.Res
-import roambendom.composeapp.generated.resources.account_login
-import roambendom.composeapp.generated.resources.cancel
-import roambendom.composeapp.generated.resources.confirm
-import roambendom.composeapp.generated.resources.entre_token
-import roambendom.composeapp.generated.resources.need_proxy
-import roambendom.composeapp.generated.resources.proxy_reason
+import roambendom.composeapp.generated.resources.*
 
 @Composable
 fun ProxyAskAlert(enable: Boolean, cs: CoroutineScope, viewModel: LoginViewModel, dismiss: () -> Unit) {
@@ -87,8 +89,43 @@ fun LoginMethodChooseScreen(modifier: Modifier, cs: CoroutineScope = rememberCor
     var pa by remember { mutableStateOf(false) }
     var pn by remember { mutableStateOf(false) }
     val cur = GlobalData.nav.backStack.last() as? Routes.Auth.Choose
+    val model = remember { NormalRequestModel({ null }, { PixivTokenUtil.awaitCurrentUserOnline() }) }
+    LaunchedEffect(Unit) {
+        model.reload()
+    }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            AnimatedContent(
+                model.loading,
+                Modifier.widthIn(max = 312.dp).fillMaxWidth(0.85f).heightIn(max = 256.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                if (it) {
+                    CenterCircular()
+                } else if (model.error != null) {
+                    model.error?.let { error ->
+                        Text(stringResource(Res.string.error_info).format(error))
+                    }
+                } else {
+                    if (model.content != null) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            DefaultErrorHandleImage(
+                                model.content!!.profileImageUrls.px170x170,
+                                Modifier.width(64.dp).clip(CircleShape),
+                            )
+                            SelectionContainer {
+                                Text(model.content!!.name, style = MaterialTheme.typography.bodyLarge)
+                            }
+                            SelectionContainer {
+                                Text(model.content!!.mailAddress, style = MaterialTheme.typography.labelMedium, color = Color.Gray)
+                            }
+                            Text(stringResource(Res.string.can_cover_else), style = MaterialTheme.typography.bodyMedium)
+                        }
+                    } else {
+                        Text(stringResource(Res.string.pixiv_no_login_label))
+                    }
+                }
+            }
             Button({
                 pa = true
             }, Modifier.widthIn(Dp.Unspecified,256.dp).fillMaxWidth(0.85f).height(52.dp),

@@ -3,4 +3,8 @@
     <string name="message_save_successful_content">%s 已保存到 %s</string>
     <string name="message_save_failed_title">保存失败</string>
     <string name="message_save_failed_content">错误信息：%s</string>
+    <string name="message_turn_browser_login">转到浏览器并粘贴登录网址以登录账号</string>
+    <string name="message_login_failed">登录失败</string>
+    <string name="message_login_succeeded">登录成功</string>
+    <string name="message_login_current_user">登录账号名称：%s</string>
 </resources>
