@@ -304,6 +304,9 @@ private class SearchSuggestionsService(
                 "p" -> return listOf(SuggestionItem(id, getString(Res.string.pixiv_artwork_id), clickType = SuggestionClickType.Custom {
                     GlobalData.nav.pushDetail(id, CSources.PIXIV)
                 }))
+                "j" -> return listOf(SuggestionItem(id, getString(Res.string.jm_comic_id), clickType = SuggestionClickType.Custom {
+                    GlobalData.nav.pushJMSearch(id)
+                }))
             }
         } else if (q.toIntOrNull() != null) {
             return listOf(
@@ -316,7 +319,9 @@ private class SearchSuggestionsService(
                 SuggestionItem(q, getString(Res.string.pixiv_user_id), clickType = SuggestionClickType.Custom {
                     GlobalData.nav.pushAuthorSearch(q, "")
                 }),
-
+                SuggestionItem(q, getString(Res.string.jm_comic_id), clickType = SuggestionClickType.Custom {
+                    GlobalData.nav.pushJMSearch(q)
+                })
             )
         }
         return listOf()
@@ -503,7 +508,7 @@ private val WhatShouldFixBar: List<KClass<*>> = listOf(
 val SmallScreenDpLine = 480.dp
 val MediumScreenDpLine = 720.dp
 val RootBarHeight = 58.dp
-val SpecialSerializedRegex = "([npa])(\\d+)".toRegex()
+val SpecialSerializedRegex = "([npaj])(\\d+)".toRegex()
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -614,8 +619,9 @@ private fun screenSearch(it: String, ss: CoroutineScope, curScreen: Any, fM: Foc
         if (isInt) {
             if (s != null)
                 GlobalData.nav.pushDetail(res.groupValues.last(),s)
-            else if (res.groupValues[1] == "a") {
-                GlobalData.nav.pushAuthorSearch(res.groupValues.last(), "")
+            else when (res.groupValues[1]) {
+                "a" -> GlobalData.nav.pushAuthorSearch(res.groupValues.last(), "")
+                "j" -> GlobalData.nav.pushJMSearch(res.groupValues.last())
             }
         }
     }

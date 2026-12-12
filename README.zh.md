@@ -44,3 +44,5 @@ Rust + Android NDK + JDK 17~
 ### 参考
 * [HachimiWorldClient](https://github.com/HachimiWorld/hachimi-world-client)
 * [EhViewer(直连版)](https://github.com/UjuiUjuMandan/EhViewer-NekoInverter)
+* [OpenCC](https://github.com/BYVoid/OpenCC)
+* [JMComic-Crawler-Python](https://github.com/hect0x7/JMComic-Crawler-Python)

@@ -26,12 +26,16 @@
     <string name="author_artworks">%s的作品</string>
     <string name="recommend_with_author">%s的推荐作品</string>
     <string name="signal_recommend_label">推荐</string>
+    <string name="search_jm_like">检索JM%s</string>
 
     <string name="pixiv_artwork_id">P站作品ID</string>
     <string name="nhentai_artwork_id">N站作品ID</string>
     <string name="pixiv_user_id">P站用户ID</string>
+    <string name="jm_comic_id">禁漫号</string>
     <string name="language_tag_label">语言标签</string>
 
     <string name="outside_url_title">外部网址</string>
     <string name="outside_url_body">您点击了一个外部网址的链接，您希望……</string>
+
+    <string name="jm_disallow_guest_work">JM%s似乎不允许游客访问</string>
 </resources>

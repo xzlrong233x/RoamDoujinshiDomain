@@ -7,6 +7,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
+import coil3.Image
 import kotlin.math.floor
 
 object MthUtil {
@@ -93,3 +94,15 @@ object MthUtil {
         }
     }
 }
+
+/**
+ * 计算一张位图片与另一张位图片的相似度。
+ *
+ * 支持两张图片尺寸不同。
+ */
+expect fun calcSimilarityBetween(target: Image, ori: Image): Float
+
+/**
+ * 同 [calcSimilarityBetween]，但入参是编码后的图片字节流。
+ */
+expect fun calcSimilarityBetween(target: ByteArray, ori: ByteArray): Float

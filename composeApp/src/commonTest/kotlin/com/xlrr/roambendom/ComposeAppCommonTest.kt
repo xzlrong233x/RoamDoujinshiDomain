@@ -1,8 +1,8 @@
 package com.xlrr.roambendom
 
+import com.xlrr.roambendom.network.JMApiHelper
 import com.xlrr.roambendom.network.PIXIVApiHelper
 import io.ktor.client.request.*
-import io.ktor.client.statement.*
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonElement
 import kotlin.test.Test
@@ -36,7 +36,7 @@ class ComposeAppCommonTest {
 
     @Test
     fun example() = runBlocking {
-        val res = PIXIVApiHelper.forTest()
-        println(res.bodyAsText())
+        val res = JMApiHelper.albumNameAndThumb("1447105")
+        println(res)
     }
 }

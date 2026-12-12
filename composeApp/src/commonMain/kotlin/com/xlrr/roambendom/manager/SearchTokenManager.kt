@@ -37,7 +37,9 @@ object SearchTokenManager : LoadFileManager("search_token.json") {
     }
 
     fun remove(k: String): Boolean {
-        return data.remove(k)
+        val b =  data.remove(k)
+        save()
+        return b
     }
 
     fun requestHistory(key: String): List<String> {

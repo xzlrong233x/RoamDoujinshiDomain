@@ -10,10 +10,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import coil3.compose.LocalPlatformContext
 import com.xlrr.roambendom.LocalSharedTransitionScope
 import com.xlrr.roambendom.config.ConfigUtil
 import com.xlrr.roambendom.config.LocalPlatformForUI
 import com.xlrr.roambendom.model.search.SearchParameterModel
+import com.xlrr.roambendom.network.JMNHLinkSearch
 import com.xlrr.roambendom.utils.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.filter
@@ -215,6 +217,7 @@ fun SearchContent(modifier: Modifier,searchParameterModel: SearchParameterModel,
 fun StandardSearchLikeWithUp(searchParameterModel: SearchParameterModel,
                          modifier: Modifier, content: @Composable BoxScope.() -> Unit) {
     val ss = rememberCoroutineScope()
+    val platformContext = LocalPlatformContext.current
     val showBtn by remember(GlobalData.forListState) {
         derivedStateOf {
             GlobalData.forListState != null
@@ -224,6 +227,7 @@ fun StandardSearchLikeWithUp(searchParameterModel: SearchParameterModel,
 
     LaunchedEffect(Unit) {
         if (searchParameterModel.content.isEmpty() && !searchParameterModel.completed) {
+            searchParameterModel.extra[JMNHLinkSearch.EXTRA_CONTEXT] = platformContext
             searchParameterModel.reload()
         }
     }

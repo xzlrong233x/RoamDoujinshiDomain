@@ -22,6 +22,7 @@
     <string name="now_sys_lang">en</string>
     <string name="animated_artworks_label">Ugoira</string>
     <string name="book_read_label">Read</string>
+    <string name="search_jm_like">Finding JM%s</string>
 
     <string name="author_artworks">The Artworks of %s</string>
     <string name="recommend_with_author">The Recommended works of %s</string>
@@ -30,8 +31,11 @@
     <string name="pixiv_artwork_id">Pixiv Artwork ID</string>
     <string name="nhentai_artwork_id">NH Artwork ID</string>
     <string name="pixiv_user_id">Pixiv User ID</string>
+    <string name="jm_comic_id">JM ID</string>
     <string name="language_tag_label">Language</string>
 
     <string name="outside_url_title">External Website Url</string>
     <string name="outside_url_body">You clicked an external website url, you want to...</string>
+
+    <string name="jm_disallow_guest_work">JM%s seems like disallow guest request</string>
 </resources>

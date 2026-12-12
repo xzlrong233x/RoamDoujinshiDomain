@@ -46,3 +46,5 @@ Learn more about [Kotlin Multiplatform](https://www.jetbrains.com/help/kotlin-mu
 ### Reference
 * [HachimiWorldClient](https://github.com/HachimiWorld/hachimi-world-client)
 * [EhViewer(With direct connection)](https://github.com/UjuiUjuMandan/EhViewer-NekoInverter)
+* [OpenCC](https://github.com/BYVoid/OpenCC)
+* [JMComic-Crawler-Python](https://github.com/hect0x7/JMComic-Crawler-Python)

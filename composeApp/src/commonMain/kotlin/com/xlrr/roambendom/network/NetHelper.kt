@@ -1,19 +1,24 @@
 package com.xlrr.roambendom.network
 
 import coil3.PlatformContext
+import coil3.SingletonImageLoader
 import coil3.network.httpHeaders
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import coil3.size.Size
+import coil3.toBitmap
 import com.fleeksoft.ksoup.Ksoup
 import com.fleeksoft.ksoup.nodes.Document
 import com.fleeksoft.ksoup.nodes.Element
 import com.fleeksoft.ksoup.nodes.Node
 import com.fleeksoft.ksoup.nodes.TextNode
 import com.xlrr.roambendom.data.TaggedLabel
+import com.xlrr.roambendom.utils.calcSimilarityBetween
 import io.ktor.client.*
 import io.ktor.client.engine.okhttp.*
 import io.ktor.client.plugins.contentnegotiation.*
+import io.ktor.client.plugins.cookies.AcceptAllCookiesStorage
+import io.ktor.client.plugins.cookies.HttpCookies
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
@@ -73,6 +78,9 @@ object NetHelper {
     private fun createClient(): HttpClient = HttpClient(OkHttp) {
         install(ContentNegotiation) {
             json(json)
+        }
+        install(HttpCookies) {
+            storage = AcceptAllCookiesStorage()
         }
         engine {
             config {
@@ -148,6 +156,16 @@ object NetHelper {
             }
         }
         return arr
+    }
+
+    /**
+     * 计算网络图间的相似度
+     */
+    suspend fun calcSimilarity(targetUrl: String, oriUrl: String, context: PlatformContext): Float {
+        val loader = SingletonImageLoader.get(context)
+        val target = loader.execute(defaultImageRequest(targetUrl, context)).image ?: return 0f
+        val ori = loader.execute(defaultImageRequest(oriUrl, context)).image ?: return 0f
+        return calcSimilarityBetween(target, ori)
     }
 }
 

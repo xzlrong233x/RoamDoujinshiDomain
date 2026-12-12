@@ -92,6 +92,22 @@ object NHWebHelper {
         return if (id.isNotEmpty()) api<NHGallery>("galleries",id) else Result.failure(Exception("id should be not empty"))
     }
 
+    internal fun toS(it: NHSearchLikeResultItem): SearchItemData {
+        return SearchItemData(
+            it.id.toString(),
+            CSources.NHENTAI,
+            it.englishTitle,
+            it.numPages,
+            CLanguage.languageDetect(it.tagIds),
+            it.thumbnail.connectWithCdn(true),
+            it.thumbnailWidth,
+            it.thumbnailHeight,
+            ai = it.tagIds.contains(145703),
+            restriction = if (it.tagIds.any {n -> n in CRestriction.nhNonHTag})
+                CRestriction.Normal else CRestriction.R18
+        )
+    }
+
     /**
      * 在nhentai上进行搜索，如果key为空则返回首页。
      *
@@ -105,21 +121,6 @@ object NHWebHelper {
                 lis,
                 key,
                 page + 1
-            )
-        }
-        fun toS(it: NHSearchLikeResultItem): SearchItemData {
-            return SearchItemData(
-                it.id.toString(),
-                CSources.NHENTAI,
-                it.englishTitle,
-                it.numPages,
-                CLanguage.languageDetect(it.tagIds),
-                it.thumbnail.connectWithCdn(true),
-                it.thumbnailWidth,
-                it.thumbnailHeight,
-                ai = it.tagIds.contains(145703),
-                restriction = if (it.tagIds.any {n -> n in CRestriction.nhNonHTag})
-                    CRestriction.Normal else CRestriction.R18
             )
         }
         if (key.isNotEmpty()) {
