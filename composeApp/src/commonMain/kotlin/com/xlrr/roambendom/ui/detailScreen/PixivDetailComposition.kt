@@ -16,16 +16,12 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.*
-import androidx.compose.ui.platform.ClipEntry
-import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -33,10 +29,8 @@ import androidx.compose.ui.text.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import coil3.compose.LocalPlatformContext
 import com.xlrr.roambendom.LocalSharedTransitionScope
-import com.xlrr.roambendom.clipEntryOf
 import com.xlrr.roambendom.config.ConfigUtil
 import com.xlrr.roambendom.data.*
 import com.xlrr.roambendom.data.pixiv.UgoiraMetadata
@@ -60,71 +54,6 @@ import net.engawapg.lib.zoomable.zoomable
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import roambendom.composeapp.generated.resources.*
-import kotlin.math.min
-
-@Composable
-fun AskUrlWayDialog(url: String?, change: (String?) -> Unit) {
-    url?.let {
-        val handler = LocalUriHandler.current
-        val clipboard = LocalClipboard.current
-        val cs = rememberCoroutineScope()
-        Dialog(
-            onDismissRequest = {change(null)},
-        ) {
-            Card(
-                Modifier.fillMaxWidth().widthIn(max = 420.dp)
-                    .height((min(LocalWindowSize.current.height.value * 0.85f, 280f)).dp)
-            ) {
-                Scaffold(
-                    Modifier.fillMaxSize().padding(16.dp),
-                    topBar = {
-                        Text(stringResource(Res.string.outside_url_title), style = MaterialTheme.typography.headlineMedium)
-                    },
-                    bottomBar = {
-                        FlowRow(
-                            Modifier.fillMaxWidth().background(CardDefaults.cardColors().containerColor),
-                            Arrangement.spacedBy(4.dp, Alignment.End)
-                        ) {
-                            TextButton(
-                                onClick = {
-                                    cs.launch {
-                                        clipboard.setClipEntry(clipEntryOf(it))
-                                        change(null)
-                                    }
-                                }
-                            ) {
-                                Text(stringResource(Res.string.copy))
-                            }
-                            TextButton(
-                                onClick = {
-                                    handler.openUri(it)
-                                    change(null)
-                                }
-                            ) {
-                                Text(stringResource(Res.string.open))
-                            }
-                            TextButton(
-                                onClick = {
-                                    change(null)
-                                }
-                            ) {
-                                Text(stringResource(Res.string.cancel))
-                            }
-                        }
-                    },
-                    containerColor = CardDefaults.cardColors().containerColor,
-                ) {pd ->
-                    Column(Modifier.fillMaxSize().padding(pd)) {
-                        SelectionContainer(Modifier.padding(top = 8.dp)) {
-                            Text(url, style = MaterialTheme.typography.bodyMedium)
-                        }
-                        Text(stringResource(Res.string.outside_url_body), style = MaterialTheme.typography.bodyMedium)
-                    }
-                }
-            }
-        }
-    }
-}
 
 @Composable
 fun ImageDialog(

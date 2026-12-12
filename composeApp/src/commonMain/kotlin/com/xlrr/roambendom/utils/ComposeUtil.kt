@@ -6,10 +6,16 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialTheme.typography
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults.Indicator
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -23,16 +29,20 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
+import androidx.compose.ui.window.Dialog
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.network.HttpException
 import coil3.request.ImageRequest
 import com.xlrr.roambendom.LocalAnimatedVisibilityScope
 import com.xlrr.roambendom.LocalSharedTransitionScope
+import com.xlrr.roambendom.clipEntryOf
 import com.xlrr.roambendom.config.ConfigUtil
 import com.xlrr.roambendom.data.CRestriction
 import com.xlrr.roambendom.data.getColor
@@ -40,6 +50,7 @@ import com.xlrr.roambendom.network.ImageOkHttpInterceptor
 import com.xlrr.roambendom.network.defaultImageRequest
 import com.xlrr.roambendom.painter.TextPlaceholderPainter
 import com.xlrr.roambendom.progressive.SharedPainterManager
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import roambendom.composeapp.generated.resources.*
@@ -372,6 +383,72 @@ fun ProgressiveImage(
     }
 }
 
+
+
+@Composable
+fun AskUrlWayDialog(url: String?, change: (String?) -> Unit) {
+    url?.let {
+        val handler = LocalUriHandler.current
+        val clipboard = LocalClipboard.current
+        val cs = rememberCoroutineScope()
+        Dialog(
+            onDismissRequest = {change(null)},
+        ) {
+            Card(
+                Modifier.fillMaxWidth().widthIn(max = 420.dp)
+                    .height((min(LocalWindowSize.current.height.value * 0.85f, 280f)).dp)
+            ) {
+                Scaffold(
+                    Modifier.fillMaxSize().padding(16.dp),
+                    topBar = {
+                        Text(stringResource(Res.string.outside_url_title), style = typography.headlineMedium)
+                    },
+                    bottomBar = {
+                        FlowRow(
+                            Modifier.fillMaxWidth().background(CardDefaults.cardColors().containerColor),
+                            Arrangement.spacedBy(4.dp, Alignment.End)
+                        ) {
+                            TextButton(
+                                onClick = {
+                                    cs.launch {
+                                        clipboard.setClipEntry(clipEntryOf(it))
+                                        change(null)
+                                    }
+                                }
+                            ) {
+                                Text(stringResource(Res.string.copy))
+                            }
+                            TextButton(
+                                onClick = {
+                                    handler.openUri(it)
+                                    change(null)
+                                }
+                            ) {
+                                Text(stringResource(Res.string.open))
+                            }
+                            TextButton(
+                                onClick = {
+                                    change(null)
+                                }
+                            ) {
+                                Text(stringResource(Res.string.cancel))
+                            }
+                        }
+                    },
+                    containerColor = CardDefaults.cardColors().containerColor,
+                ) {pd ->
+                    Column(Modifier.fillMaxSize().padding(pd)) {
+                        SelectionContainer(Modifier.padding(top = 8.dp)) {
+                            Text(url, style = typography.bodyMedium)
+                        }
+                        Text(stringResource(Res.string.outside_url_body), style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 expect fun Coil3SaveImageButton(imgRequest: ImageRequest, icon: Painter)
 
@@ -419,7 +496,7 @@ fun defaultStaggeredGridCell(
     decreaseStep: Dp = 12.dp
 ): MaxSize = MaxSize(
     baseSize,
-    max(6f, width.value / 216 - 2).toInt(),
+    max(6f, min(width.value, 1272f) / 216 - 2).toInt(), //我已经忘记了为什么要限制内容流的宽度
     decreaseStep,
     referenceWidth = width
 )

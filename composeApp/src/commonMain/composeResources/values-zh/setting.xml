@@ -12,4 +12,5 @@
     <string name="disabled_history">禁用历史记录</string>
     <string name="fast_safe_mode">安全模式</string>
     <string name="enable_volume_turn">启用音量键翻页</string>
+    <string name="related_link">相关链接</string>
 </resources>

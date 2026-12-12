@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -16,13 +18,16 @@ import com.xlrr.roambendom.config.ConfigUtil
 import com.xlrr.roambendom.getFormatVersionString
 import com.xlrr.roambendom.manager.SearchTokenManager
 import com.xlrr.roambendom.nav.Routes
+import com.xlrr.roambendom.utils.AskUrlWayDialog
 import com.xlrr.roambendom.utils.CenterFlowRow
 import com.xlrr.roambendom.utils.GlobalData
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import roambendom.composeapp.generated.resources.*
 
 @Composable
 fun SettingScreen(modifier: Modifier) {
+    var clickUrl: String? by remember { mutableStateOf(null) }
     Box(modifier.fillMaxSize(), Alignment.Center) {
         Column(Modifier.widthIn(0.dp, 712.dp).fillMaxSize()
             .padding(6.dp, 0.dp).verticalScroll(rememberScrollState()),
@@ -66,8 +71,17 @@ fun SettingScreen(modifier: Modifier) {
                 Text(stringResource(Res.string.version))
                 Text(getFormatVersionString())
             }
+            CenterFlowRow(Modifier.fillMaxWidth()) {
+                Text(stringResource(Res.string.related_link))
+                FlowRow() {
+                    IconButton({clickUrl = "https://github.com/xzlrong233x/RoamDoujinshiDomain"}) {
+                        Icon(painterResource(Res.drawable.github_icon), contentDescription = null)
+                    }
+                }
+            }
         }
     }
+    AskUrlWayDialog(clickUrl) { clickUrl = it }
 }
 
 @Composable
